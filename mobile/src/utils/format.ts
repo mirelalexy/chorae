@@ -38,8 +38,13 @@ export function tapesAvailability({
         ? `${left} ${left === 1 ? "tape" : "tapes" } available`
         : "No tapes available";
 
-    if (nextAt && nextAt <= now) {
-        return { label, detail: null };
+    if (!Number.isFinite(nextAt) || nextAt <= now) {
+        return {
+            label,
+            detail: left === limit
+                ? "After creating a mixtape, the spot resets in 24h."
+                : null,
+        };
     }
 
     const minutes = Math.ceil((nextAt - now) / 60000);
@@ -49,7 +54,7 @@ export function tapesAvailability({
     const duration = [
         hours > 0 ? `${hours}h` : "",
         rest > 0 ? `${rest}m` : "",
-    ].join(" ");
+    ].filter(Boolean).join(" ");
 
     return {
         label,
