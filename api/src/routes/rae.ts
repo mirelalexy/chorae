@@ -5,7 +5,7 @@ import { draftRequestSchema } from "../rae/schemas";
 import { requireUser } from "./user";
 import { loadPersonal } from "../rae/load-personal";
 import { pool } from "../db/pool";
-import { type Artist, artistSchema, MAX_AVOIDED, preferencesUpdate } from "../rae/personal";
+import { type Artist, artistSchema, avoidedArtistSchema, MAX_AVOIDED, preferencesUpdate } from "../rae/personal";
 
 export const rae = Router();
 rae.use(requireUser);
@@ -38,7 +38,7 @@ rae.post("/questions", async (req, res) => {
 });
 
 // Ways to make Rae more personal to user: note, discovery preferences, and artists to avoid.
-// GET /rae/preferences -> { note, discovery, avoid: [{ mbid, name }] }
+// GET /rae/preferences -> { note, discovery, avoid: [{ mbid, name, disambiguation }] }
 rae.get("/preferences", async (_req, res) => {
     const userId = res.locals.userId;
 
@@ -51,7 +51,7 @@ rae.get("/preferences", async (_req, res) => {
             [userId],
         ),
         pool.query<Artist>(
-            `SELECT mbid, name 
+            `SELECT mbid, name, disambiguation
              FROM avoided_artists
              WHERE user_id = $1 
              ORDER BY created_at`,
@@ -84,16 +84,16 @@ rae.patch("/preferences", async (req, res) => {
     res.status(204).end();
 });
 
-// POST /rae/avoid { mbid, name } -> 201 { artist }
+// POST /rae/avoid { mbid, name, disambiguation } -> 201 { artist }
 // The ID is what counts, but the name is kept up to date for showing it.
 rae.post("/avoid", async (req, res) => {
-    const parsed = artistSchema.safeParse(req.body);
+    const parsed = avoidedArtistSchema.safeParse(req.body);
     if (!parsed.success) {
         res.status(400).json({ error: "That artist isn't quite right." });
         return;
     }
 
-    const { mbid, name } = parsed.data;
+    const { mbid, name, disambiguation } = parsed.data;
     const userId = res.locals.userId;
     const client = await pool.connect();
 
@@ -129,12 +129,12 @@ rae.post("/avoid", async (req, res) => {
         }
 
         const result = await client.query<Artist>(
-            `INSERT INTO avoided_artists (user_id, mbid, name)
-             VALUES ($1, $2, $3)
+            `INSERT INTO avoided_artists (user_id, mbid, name, disambiguation)
+             VALUES ($1, $2, $3, $4)
              ON CONFLICT (user_id, mbid)
-             DO UPDATE SET name = EXCLUDED.name
-             RETURNING mbid, name`,
-            [userId, mbid, name],
+             DO UPDATE SET name = EXCLUDED.name, disambiguation = EXCLUDED.disambiguation
+             RETURNING mbid, name, disambiguation`,
+            [userId, mbid, name, disambiguation || null],
         );
 
         await client.query("COMMIT");

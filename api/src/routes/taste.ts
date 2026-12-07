@@ -36,7 +36,11 @@ const newItem = z.object({
     artist: z.string().trim().max(300).nullish(),
     coverUrl: z.string().startsWith("https://coverartarchive.org/").max(300).nullish(),
     year: z.string().regex(/^\d{4}$/).nullish(),
-});
+}).refine(
+    // An album always has its artist, but an artist item has none.
+    (item) => item.kind === "artist" || Boolean(item.artist),
+    { message: "An album needs its artist.", path: ["artist"] },
+);
 
 // GET /taste  ->  { items: [...] }, oldest first, the order they were picked in
 taste.get("/", async (_req, res) => {

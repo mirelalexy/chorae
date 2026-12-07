@@ -278,7 +278,9 @@ export function personalSection(
     }
 
     if (personal.avoid.length) {
-        const names = personal.avoid.map(a => `- ${a.name}`).join("\n");
+        const names = personal.avoid
+          .map(a => `- ${a.name}${a.disambiguation ? ` (${a.disambiguation})` : ""}`)
+          .join("\n");
 
         parts.push(
             purpose === "questions"

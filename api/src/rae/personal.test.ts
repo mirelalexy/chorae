@@ -1,7 +1,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { personalSchema, preferencesUpdate, type Personal } from "./personal";
+import { MAX_AVOIDED, personalSchema, preferencesUpdate, type Personal } from "./personal";
 import { draftMessage, personalSection, questionsMessage } from "./prompt";
 
 const nothing: Personal = {
@@ -27,8 +27,8 @@ const lex: Personal = {
     note: "I mostly listen on night shifts.",
     discovery: "fresh",
     avoid: [
-        { mbid: "00000000-0000-4000-8000-000000000004", name: "Coldplay" },
-        { mbid: "00000000-0000-4000-8000-000000000005", name: "Nirvana" },
+        { mbid: "00000000-0000-4000-8000-000000000004", name: "Coldplay", disambiguation: null },
+        { mbid: "00000000-0000-4000-8000-000000000005", name: "Nirvana",  disambiguation: "1960s UK band" },
     ],
 };
 
@@ -46,7 +46,7 @@ test("taste, note, discovery and never-play reach the draft", () => {
     assert.match(text, /In their own words: I mostly listen on night shifts\./);
     assert.match(text, /they want discoveries/i);
     assert.match(text, /Never put these artists on the tape/);
-    assert.match(text, /- Coldplay\n- Nirvana/);
+    assert.match(text, /- Coldplay\n- Nirvana \(1960s UK band\)/);
 });
 
 test("a set discovery means Rae doesn't ask about it", () => {
@@ -71,7 +71,7 @@ test("the person's words stay inside request tags", () => {
     assert.match(inside, /Coldplay/);
 });
 
-test("messages include personalisation only when provided", () => {
+test("messages include personalization only when provided", () => {
     const request = {
         prompt: "rainy walk",
         answers: [],
@@ -89,7 +89,7 @@ test("messages include personalisation only when provided", () => {
     assert.doesNotMatch(questionsMessage("rainy walk", [], nothing), /About them/);
 });
 
-test("personalisation accepts the new artist and album structure", () => {
+test("personalization accepts the new artist and album structure", () => {
     assert.deepEqual(personalSchema.parse(lex), lex);
 
     assert.equal(
@@ -99,6 +99,29 @@ test("personalisation accepts the new artist and album structure", () => {
         }).success,
         false,
     );
+});
+
+test("saved settings with an album without its artist don't read back", () => {
+    const albums = [{ mbid: "00000000-0000-4000-8000-000000000006", name: "Untitled", artist: "" }];
+    assert.equal(personalSchema.safeParse({ ...lex, albums }).success, false);
+});
+
+test("IDs are for the app, not for Rae", () => {
+    assert.doesNotMatch(personalSection(lex, "draft"), /00000000-/);
+});
+
+test("saved settings still read back if they hold more artists than today's limit", () => {
+    const many = Array.from({ length: MAX_AVOIDED + 10 }, (_, n) => ({
+        mbid: `00000000-0000-4000-8000-${String(100 + n).padStart(12, "0")}`,
+        name: `Artist ${n}`,
+        disambiguation: null,
+    }));
+    assert.equal(personalSchema.safeParse({ ...lex, avoid: many }).success, true);
+});
+
+test("an artist added without a disambiguation gets none", () => {
+    const parsed = personalSchema.parse({ ...lex, avoid: [{ mbid: "00000000-0000-4000-8000-000000000007", name: "Poppy" }] });
+    assert.equal(parsed.avoid[0]!.disambiguation, null);
 });
 
 test("an empty note clears it, and discovery can go back to unset", () => {

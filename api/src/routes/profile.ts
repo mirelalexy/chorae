@@ -194,6 +194,12 @@ profile.put("/favorites/:kind", async (req, res) => {
     const { kind } = params.data;
     const pick = body.data;
 
+    // An album or a song always has its artist. An artist item has none.
+    if (kind !== "artist" && !pick.artist) {
+        res.status(400).json({ error: "That favorite isn't quite right." });
+        return;
+    }
+
     // There are no artist photos yet.
     const coverUrl = kind === "artist" ? null : (pick.coverUrl ?? null);
 

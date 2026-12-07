@@ -10,7 +10,7 @@ type TasteRow = {
     kind: "artist" | "album";
     mbid: string;
     name: string;
-    artist: string | null;
+    artist: string | null; // null only for artists: albums always have one
 };
 
 export async function loadPersonal(userId: string): Promise<Personal> {
@@ -39,7 +39,7 @@ export async function loadPersonal(userId: string): Promise<Personal> {
             [userId, MAX_ARTISTS, MAX_ALBUMS],
         ),
         pool.query<Personal["avoid"][number]>(
-            `SELECT mbid, name
+            `SELECT mbid, name, disambiguation
             FROM avoided_artists
             WHERE user_id = $1
             ORDER BY created_at`,
@@ -59,7 +59,7 @@ export async function loadPersonal(userId: string): Promise<Personal> {
             .map((t) => ({
                 mbid: t.mbid,
                 name: t.name,
-                artist: t.artist!,
+                artist: t.artist ?? "", // the db guarantees it for albums
             })),
 
         note: row?.rae_note ?? null,

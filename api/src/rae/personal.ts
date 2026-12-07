@@ -26,14 +26,23 @@ export const albumSchema = z.object({
 });
 export type Album = z.infer<typeof albumSchema>;
 
+// An artist to never play. Rae only reads names, so the disambiguation tells her 
+// which of the many artists with the same name it is.
+export const avoidedArtistSchema = artistSchema.extend({
+    disambiguation: z.string().trim().max(300).nullable().default(null), // not every artist has one
+})
+export type AvoidedArtist = z.infer<typeof avoidedArtistSchema>;
+
 // Saved with each job on creation, so a retry makes the tape with the same settings.
+// No limit on how many artists to avoid here (checked when one is added instead).
+// Changing the limit later shouldn't stop anyone's tapes from being generated.
 export const personalSchema = z.object({
     // Artists and albums chosen as taste items.
     artists: z.array(artistSchema),
     albums: z.array(albumSchema),
     note: z.string().nullable(),
     discovery: z.enum(DISCOVERY).nullable(),
-    avoid: z.array(artistSchema).max(MAX_AVOIDED),
+    avoid: z.array(avoidedArtistSchema),
 });
 export type Personal = z.infer<typeof personalSchema>;
 

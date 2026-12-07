@@ -31,7 +31,8 @@ function year(date: string | undefined): string | null {
 export function toAlbumResults(groups: ReleaseGroup[]): AlbumResult[] {
     return groups
         .filter((g) => (g["primary-type"] === "Album" || g["primary-type"] === "EP")
-                        && (g["secondary-types"] ?? []).length === 0)
+                        && (g["secondary-types"] ?? []).length === 0
+                        && credit(g["artist-credit"]) !== "") // never show an album without its artist
         .map((g) => ({
             mbid: g.id,
             title: g.title,
@@ -62,6 +63,7 @@ export function toSongResults(recordings: Recording[], query: string): SongResul
         if (!requested.every((v) => versions.includes(v))) continue;
 
         const artist = credit(r["artist-credit"]);
+        if (!artist) continue; // never show an album without its artist
         const key = `${normalize(r.title)}|${normalize(artist)}|${normalize(r.disambiguation ?? "")}`;
 
         if (seen.has(key)) continue;

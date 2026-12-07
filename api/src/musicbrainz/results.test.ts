@@ -113,3 +113,10 @@ test("asking for multiple versions requires all of them", () => {
     assert.deepEqual(songs.map((s) => s.mbid), ["r-3"]);
 });
 
+test("never offers an album or a song without its artist", () => {
+    const albums = toAlbumResults([group("a", "Has one", "Album"), { ...group("b", "Has none", "Album"), "artist-credit": [] }]);
+    assert.deepEqual(albums.map((a) => a.title), ["Has one"]);
+
+    const songs = toSongResults([recording("1", "Has one", "Muse"), { ...recording("2", "Has none", "Muse"), "artist-credit": [] }], "has");
+    assert.deepEqual(songs.map((s) => s.title), ["Has one"]);
+});
