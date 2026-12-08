@@ -61,7 +61,10 @@ export default function MixtapePage() {
             />
 
             <View style={styles.body}>
-                <Text style={styles.kind}>{KIND[tape.origin]}</Text>
+                <Text style={styles.kind}>
+                    {KIND[tape.origin]}
+                    {tape.version > 1 ? ` · Take ${tape.version}` : ""}
+                </Text>
                 <Text style={styles.title} accessibilityRole="header">
                     {tape.title}
                 </Text>
