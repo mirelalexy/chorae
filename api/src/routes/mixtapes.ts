@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { pool } from "../db/pool";
 import { requireUser } from "./user";
-import { draftRequestSchema } from "../rae/schemas";
+import { type DraftRequest, draftRequestSchema, jobInputSchema, MAX_FEEDBACK, type PreviousTape } from "../rae/schemas";
 import { config } from "../config";
 import { cleanSideTitle, finalTitle } from "../rae/title";
 import { acceptUpload, deleteImage, imageUrl } from "../images/cloudinary";
@@ -182,6 +182,8 @@ jobs.get("/:id", async (req, res) => {
         mixtapeId: job.mixtape_id,
         // Show the tape's name while mixing.
         title: job.draft_title ? finalTitle(job.draft_title, job.input) : null,
+        // A new version of a tape or a new tape.
+        kind: job.input.revision ? "version" : "tape",
     });
 });
 
@@ -232,7 +234,11 @@ mixtapes.get("/:id", async (req, res) => {
     const header = await pool.query(
         `SELECT m.id, m.title, m.origin, m.share_slug, m.cover_image, 
                 v.id AS version_id, v.version_number, v.intro, v.is_story, 
-                v.missing_seeds, v.summary
+                v.missing_seeds, v.summary, v.feedback,
+                (SELECT id FROM generation_jobs
+                WHERE mixtape_id = m.id 
+                    AND status IN ('queued', 'drafting', 'matching', 'saving')
+                ORDER BY created_at DESC LIMIT 1) AS pending_job_id
          FROM mixtapes m
          JOIN mixtape_versions v ON v.id = m.current_version_id
          WHERE m.id = $1 AND m.user_id = $2`,
@@ -269,6 +275,8 @@ mixtapes.get("/:id", async (req, res) => {
         shareSlug: mixtape.share_slug,
         coverUrl: imageUrl(mixtape.cover_image, "cover"),
         version: mixtape.version_number,
+        feedback: mixtape.feedback, // what user asked to change
+        pendingJobId: mixtape.pending_job_id, // a new version Rae is making right now
         intro: mixtape.intro,
         summary: mixtape.summary,
         isStory: mixtape.is_story,
@@ -400,4 +408,148 @@ mixtapes.delete("/:id", async (req, res) => {
 
     // Remove the custom cover from Cloudinary.
     await deleteImage(deleted.cover_image);
+});
+
+// What a version is made from: its prompt, answers, length, requested songs, and story mode.
+function requestOf(version: {
+    prompt: string | null;
+    answers: DraftRequest["answers"] | null;
+    is_story: boolean;
+    minutes: number;
+    seeds: DraftRequest["seeds"];
+}): DraftRequest {
+    return {
+        prompt: version.prompt ?? "",
+        answers: version.answers ?? [],
+        minutes: version.minutes,
+        seeds: version.seeds,
+        story: version.is_story,
+    };
+}
+
+// The tape as it is now, for Rae to start a new version from.
+async function previousTape(
+    versionId: string, 
+    title: string, 
+    versionNumber: number, 
+    summary: string | null, 
+    intro: string
+): Promise<PreviousTape> {
+    const [sides, tracks] = await Promise.all([
+        pool.query<{ position: number; title: string; mood_line: string }>(
+            `SELECT position, title, mood_line 
+            FROM version_sides
+            WHERE version_id = $1 
+            ORDER BY position`,
+            [versionId],
+        ),
+        pool.query<{ side_position: number; title: string; artist: string; note: string; is_seed: boolean }>(
+            `SELECT vt.side_position, t.title, t.artist, vt.note, vt.is_seed
+            FROM version_tracks vt 
+            JOIN tracks t ON t.mbid = vt.recording_mbid
+            WHERE vt.version_id = $1 
+            ORDER BY vt.position`,
+            [versionId],
+        ),
+    ]);
+
+    return {
+        title,
+        versionNumber,
+        summary,
+        intro,
+        sides: sides.rows.map((side) => ({
+            title: side.title,
+            moodLine: side.mood_line,
+            tracks: tracks.rows
+                .filter((t) => t.side_position === side.position)
+                .map((t) => ({ 
+                    title: t.title, 
+                    artist: t.artist, 
+                    note: t.note, 
+                    isSeed: t.is_seed
+                })),
+        })),
+    };
+}
+
+const versionBody = z.object({ feedback: z.string().trim().min(3).max(MAX_FEEDBACK) });
+
+// POST /mixtapes/:id/versions { feedback } -> 202 { jobId }
+// Rae makes a new version from the current one based on feedback. 
+// It counts as a new tape, being the same amount of work.
+mixtapes.post("/:id/versions", async (req, res) => {
+    const params = idParam.safeParse(req.params);
+    if (!params.success) {
+        res.status(404).json({ error: "No such mixtape." });
+        return;
+    }
+
+    const body = versionBody.safeParse(req.body);
+    if (!body.success) {
+        res.status(400).json({ error: "Tell Rae what you'd like to change.", issues: body.error.issues });
+        return;
+    }
+
+    const userId = res.locals.userId;
+
+    const found = await pool.query(
+        `SELECT m.id, m.title, v.id AS version_id, v.version_number, v.summary, v.intro,
+                v.prompt, v.answers, v.is_story, v.minutes, v.seeds
+        FROM mixtapes m
+        JOIN mixtape_versions v ON v.id = m.current_version_id
+        WHERE m.id = $1 AND m.user_id = $2`,
+        [params.data.id, userId],
+    );
+
+    const tape = found.rows[0];
+    if (!tape) {
+        res.status(404).json({ error: "No such mixtape." });
+        return;
+    }
+
+    // One new version at a time, so they can't override each other.
+    const busy = await pool.query(
+        `SELECT 1 FROM generation_jobs
+        WHERE mixtape_id = $1 AND status IN ('queued', 'drafting', 'matching', 'saving')
+        LIMIT 1`,
+        [tape.id],
+    );
+
+    if (busy.rows.length > 0) {
+        res.status(409).json({ error: "Rae is already making a new take of this tape." });
+        return;
+    }
+
+    const today = await mixtapesToday(userId);
+    if (today.used >= today.limit) {
+        res.status(429).json({
+            // Since a spot becomes available again after 24h, it's not a daily limit.
+            // TO DO: Modify name and messages later to really match what the limit means now.
+            error: `That's ${today.used} mixtapes today. Come back tomorrow.`,
+            resetsAt: today.resetsAt,
+        });
+        return;
+    }
+
+    // Everything Rae needs goes with the job, so a retry makes the same version.
+    const input = jobInputSchema.parse({
+        ...requestOf(tape),
+        title: tape.title,
+        personal: await loadPersonal(userId),
+        revision: {
+            mixtapeId: tape.id,
+            feedback: body.data.feedback,
+            previous: await previousTape(tape.version_id, tape.title, tape.version_number, tape.summary, tape.intro),
+        },
+    });
+
+    const job = await pool.query<{ id: string }>(
+        `INSERT INTO generation_jobs (user_id, mixtape_id, input) 
+        VALUES ($1, $2, $3) 
+        RETURNING id`,
+        [userId, tape.id, JSON.stringify(input)],
+    );
+
+    res.status(202).json({ jobId: job.rows[0]!.id });
 });

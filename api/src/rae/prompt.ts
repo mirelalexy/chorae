@@ -1,5 +1,5 @@
 import { type Discovery, type Personal } from "./personal";
-import { type JobInput, MAX_TRACKS_PER_ARTIST, type DraftRequest } from "./schemas";
+import { type JobInput, MAX_TRACKS_PER_ARTIST, type DraftRequest, Revision } from "./schemas";
 import { writesInLowercase } from "./title";
 
 // Shape Rae's personality and guide her.
@@ -353,7 +353,45 @@ export function questionsMessage(prompt: string, seeds: { title: string; artist:
     Keep Rae's personality natural, curious, and perceptive.`;
 }
 
+const sideLetter = (index: number) => String.fromCharCode(65 + index);
+
+// Create a new version (take): the tape as it is, and what the user wants to change.
+export function revisionSection({ previous, feedback }: Revision): string {
+    const sides = previous.sides
+        .map((side, i) => {
+            const tracks = side.tracks
+                .map((t, n) => `${n + 1}. ${t.title} by ${t.artist}${t.isSeed ? " (they asked for this one)" : ""}\n       Your note: ${t.note}`)
+                .join("\n    ");
+            return `Side ${sideLetter(i)}, "${side.title}" (${side.moodLine}):\n    ${tracks}`;
+        })
+        .join("\n\n    ");
+
+    return `This is a new version of a tape you made for them. Here is version
+    ${previous.versionNumber}, as it is now:
+    <previous>
+    Summary: ${previous.summary ?? "(none)"}
+    Intro: ${previous.intro}
+
+    ${sides}
+    </previous>
+
+    What they want changed:
+    <request>
+    ${feedback}
+    </request>
+
+    Make a new version that answers what they said:
+    - Change what they asked for. Keep what still works and they didn't mention,
+    but when they ask for something different, don't just reshuffle the same songs.
+    - If they want a song or an artist gone, leave it out, backups included.
+    - Songs they asked for in the first place stay, unless they now ask otherwise.
+    - Write a fresh intro, summary and notes for this version. In story mode, the
+    story can change as much as the music does.
+    - Don't say it's a new version or quote their words back to them.`;
+}
+
 export function draftMessage(request: DraftRequest | JobInput): string {
+    const revision = "revision" in request ? request.revision : undefined;
     const { tracks, sides } = mixtapeShape(request.minutes);
 
     const answers = request.answers.length 
@@ -430,6 +468,8 @@ export function draftMessage(request: DraftRequest | JobInput): string {
 
     ${"personal" in request ? personalSection(request.personal, "draft") : ""}
 
+    ${revision ? revisionSection(revision) : ""}
+    
     Shape:
     - About ${request.minutes} minutes: roughly ${tracks} tracks over ${sides}
     side${sides === 1? "" : "s"}.

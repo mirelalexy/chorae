@@ -6,7 +6,7 @@ import { finalTitle } from "../rae/title";
 import { assemble } from "./assemble";
 import { findSong } from "./find-song";
 import { matchDraft } from "./match-draft";
-import { saveMixtape } from "./save";
+import { MixtapeGoneError, saveMixtape, saveVersion } from "./save";
 
 // Run generation jobs, one at a time: draft, match on MusicBrainz, then save.
 const IDLE_WAIT_MS = 2000;
@@ -92,12 +92,24 @@ async function runJob(job: Job) {
     }
 
     const title = finalTitle(draft.title, request);
-    const { versionId } = await saveMixtape({ userId: job.user_id, request, draft: {...draft, title }, assembled });
+    const { versionId } = request.revision
+        ? await saveVersion({ 
+            mixtapeId: request.revision.mixtapeId, 
+            feedback: request.revision.feedback, 
+            request, 
+            draft, 
+            assembled })
+        : await saveMixtape({ 
+            userId: job.user_id, 
+            request, 
+            draft: { ...draft, title }, 
+            assembled });
+
     await update(job.id, { status: "done", result_version_id: versionId });
 }
 
 function messageFor(err: unknown): string {
-    if (err instanceof JobError) return err.message;
+    if (err instanceof JobError || err instanceof MixtapeGoneError) return err.message;
     if (err instanceof RaeError) return "Rae couldn't finish this one. Try again later.";
     if (err instanceof MusicBrainzError) return "MusicBrainz is busy right now. Try again in a few minutes.";
     return "Something went wrong on our side.";

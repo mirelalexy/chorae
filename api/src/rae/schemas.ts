@@ -24,7 +24,6 @@ export const questionsSchema = z.object({
         .min(2)
         .max(4),
 });
-
 export type Questions = z.infer<typeof questionsSchema>;
 
 // What the user asks for.
@@ -51,13 +50,43 @@ export const draftRequestSchema = z.object({
     story: z.boolean(),
     title: z.string().trim().max(80).optional(),
 });
-
 export type DraftRequest = z.infer<typeof draftRequestSchema>;
+
+// What the user wants to change about a tape, and the tape as it was when they asked.
+export const MAX_FEEDBACK = 1000;
+
+const previousTrack = z.object({
+    title: z.string(),
+    artist: z.string(),
+    note: z.string(),
+    isSeed: z.boolean(),
+});
+
+export const previousTapeSchema = z.object({
+    title: z.string(),
+    versionNumber: z.number,
+    summary: z.string().nullable(),
+    intro: z.string(),
+    sides: z.array(z.object({
+        title: z.string(),
+        moodLine: z.string(),
+        tracks: z.array(previousTrack),
+    })),
+});
+export type PreviousTape = z.infer<typeof previousTapeSchema>
+
+export const revisionSchema = z.object({
+    mixtapeId: z.string(),
+    feedback: z.string(),
+    previous: previousTapeSchema,
+});
+export type Revision = z.infer<typeof revisionSchema>;
 
 // Remember the request and Rae's context at creation, so retries use the same preferences. 
 // Older jobs may not have it.
 export const jobInputSchema = draftRequestSchema.extend({ 
     personal: personalSchema.optional(),
+    revision: revisionSchema.optional(),
 });
 export type JobInput = z.infer<typeof jobInputSchema>;
 
@@ -68,7 +97,6 @@ const track = z.object({
     note: z.string().min(1).max(500).describe("Why this song belongs at this point of the tape: what it does to the moment. Not about the artist or the singer."),
     is_seed: z.boolean().describe("True if the person asked for this song."),
 });
-
 export type DraftTrack = z.infer<typeof track>;
 
 // In case Rae cannot find a track, it will be replaced with a backup.
@@ -93,7 +121,6 @@ export const draftSchema = z.object({
     intro: z.string().min(1).max(800).describe("Rae's opening note for how the whole mixtape feels and the scenario, if in story mode. Do not do a side-by-side tour. Describe the story."),
     sides: z.array(side).min(1).max(6),
 });
-
 export type Draft = z.infer<typeof draftSchema>;
 
 // Rules that cannot be checked with Zod.
