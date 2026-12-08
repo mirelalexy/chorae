@@ -16,6 +16,7 @@ export type Job = {
     error: string | null;
     mixtapeId: string | null;
     title: string | null; // the tape's name, once Rae has written it
+    kind: "tape" | "version"; // a new tape, or a new take of one
 };
 
 export type MixtapeSummary = {
@@ -91,6 +92,8 @@ export type Mixtape = {
     shareSlug: string;
     coverUrl: string | null;
     version: number;
+    feedback: string | null; // what the user asked to change
+    pendingJobId: string | null; // a new take Rae is making right now
     intro: string;
     summary: string;
     isStory: boolean;
@@ -124,7 +127,15 @@ export async function askQuestions(prompt: string, seeds: Seed[]): Promise<Quest
     return res.questions;
 }
 
-// Answers right away with the job to follow while Rae works.
+export const MAX_FEEDBACK = 1000;
+
+// Ask Rae for a new take of a tape. Answers right away with the job to follow while Rae works.
+export async function askForChanges(id: string, feedback: string): Promise<string> {
+    const res = await api<{ jobId: string }>(`/mixtapes/${id}/versions`, { method: "POST", body: { feedback } });
+    return res.jobId;
+}
+
+// This also answers right away with the job to follow.
 export async function createMixtape(input: NewMixtape): Promise<string> {
     const res = await api<{ jobId: string }>("/mixtapes", { method: "POST", body: input });
     return res.jobId;

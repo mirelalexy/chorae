@@ -13,6 +13,9 @@ import { COVER_ROW_ITEM_SIZE, CoverRow } from "@/components/CoverRow";
 import { AlbumCover } from "@/components/AlbumCover";
 import { RaeNote } from "@/components/tape/RaeNote";
 import { SideChapter } from "@/components/tape/SideChapter";
+import { TextButton } from "@/components/TextButton";
+import { Button } from "@/components/Button";
+import { StarFourIcon } from "@/components/icons";
 
 export default function MixtapePage() {
     const { id } = useLocalSearchParams<{ id: string }>();
@@ -69,6 +72,23 @@ export default function MixtapePage() {
 
                 <Text style={styles.summary}>{tape.summary}</Text>
 
+                {tape.feedback && (
+                    <Text style={styles.asked}>{`You asked: “${tape.feedback}”`}</Text>
+                )}
+
+                {tape.pendingJobId && (
+                    <View style={styles.pending}>
+                        <Text style={styles.pendingText}>Rae is making a new take of this tape.</Text>
+                        <TextButton
+                            title="See progress"
+                            onPress={() => router.push({ 
+                                pathname: "/jobs/[id]", 
+                                params: { id: tape.pendingJobId! },
+                            })}
+                        />
+                    </View>
+                )}
+
                 {seeds.length > 0 && (
                     <Section
                         title="Your inspiration"
@@ -123,6 +143,25 @@ export default function MixtapePage() {
                         );
                     })}
                 </Section>
+
+                {tape.pendingJobId ? null : (
+                    <Section
+                        title="Not quite right?"
+                        subtitle="We can keep the parts that feel right and give the rest a new direction."
+                    >
+                        <View style={styles.newTake}>
+                            <Button
+                                title="Start a new take"
+                                icon={StarFourIcon}
+                                onPress={() => router.push({ 
+                                    pathname: "/mixtapes/revise/[id]", 
+                                    params: { id: tape.id },
+                                })}
+                            />
+                            <Text style={styles.footnote}>Your current take isn't going anywhere.</Text>
+                        </View>
+                    </Section>
+                )}
             </View>
         </ScrollView>
     );
@@ -194,5 +233,39 @@ const styles = StyleSheet.create({
 
     note: {
         marginTop: space.xxl + space.xs,
+    },
+
+    asked: {
+        ...type.small,
+        color: colors.textMuted,
+        marginTop: space.sm,
+    },
+
+    pending: {
+        marginTop: space.lg,
+        paddingVertical: space.sm,
+        paddingHorizontal: space.lg,
+        borderRadius: 14,
+        backgroundColor: colors.glow,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: space.md,
+    },
+
+    newTake: {
+        gap: space.sm,
+    },
+
+    footnote: {
+        ...type.small,
+        color: colors.textMuted,
+        textAlign: "center",
+    },
+
+    pendingText: {
+        ...type.small,
+        color: colors.text,
+        flex: 1,
     },
 });

@@ -1,5 +1,6 @@
 import { colors, radius, type } from "@/theme";
-import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
+import { Icon } from "phosphor-react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
 type Props = {
     title: string;
@@ -7,9 +8,10 @@ type Props = {
     loading?: boolean;
     disabled?: boolean;
     variant?: "primary" | "secondary" | "danger";
+    icon?: Icon;
 }
 
-export function Button({ title, onPress, loading = false, disabled = false, variant = "primary" }: Props) {
+export function Button({ title, onPress, loading = false, disabled = false, variant = "primary", icon: ButtonIcon }: Props) {
     const secondary = variant !== "primary"; // danger is a secondary button in red
     const danger = variant === "danger";
     const inactive = disabled || loading;
@@ -31,7 +33,16 @@ export function Button({ title, onPress, loading = false, disabled = false, vari
             {loading ? (
                 <ActivityIndicator color={secondary ? colors.text : colors.textOnAccent} />
             ) : (
-                <Text style={[styles.text, secondary && styles.secondaryText, danger && styles.dangerText]}>{title}</Text>
+                <View style={styles.content}>
+                    {ButtonIcon ? (
+                        <ButtonIcon
+                            color={danger ? colors.error : secondary ? colors.text : colors.textOnAccent}
+                            size={20}
+                            weight="bold"
+                        />
+                    ) : null}
+                    <Text style={[styles.text, secondary && styles.secondaryText, danger && styles.dangerText]}>{title}</Text>
+                </View>
             )}
 
         </Pressable>
@@ -39,6 +50,12 @@ export function Button({ title, onPress, loading = false, disabled = false, vari
 }
 
 const styles = StyleSheet.create({
+    content: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+    },
+
     button: {
         height: 56,
         borderRadius: radius.button,

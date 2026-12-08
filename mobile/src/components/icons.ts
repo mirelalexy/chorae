@@ -39,3 +39,4 @@ export { FileTextIcon } from "phosphor-react-native/src/icons/FileText";
 export { SparkleIcon } from "phosphor-react-native/src/icons/Sparkle";
 export { LightbulbIcon } from "phosphor-react-native/src/icons/Lightbulb";
 export { HeadsetIcon } from "phosphor-react-native/src/icons/Headset";
+export { StarFourIcon } from "phosphor-react-native/src/icons/StarFour";

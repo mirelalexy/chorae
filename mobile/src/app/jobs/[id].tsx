@@ -1,7 +1,7 @@
 
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { getJob, getMixtape, retryJob, type Job, type Mixtape } from "@/api/mixtapes";
 import { Button } from "@/components/Button";
 import { CheckIcon } from "@/components/icons";
@@ -76,11 +76,15 @@ export default function Mixing() {
 
     const failed = job?.status === "failed";
 
+    // A new take of a tape returns to that tape. A new tape goes on to the library.
+    const version = job?.kind === "version";
+    const leave = () => (version && router.canGoBack() ? router.back() : router.navigate("/tapes"));
+
     return (
         <Screen>
             <View style={styles.top}>
                 <Pressable
-                    onPress={() => router.navigate("/tapes")}
+                    onPress={leave}
                     accessibilityRole="button"
                     hitSlop={12}
                 >
@@ -91,7 +95,7 @@ export default function Mixing() {
             {tape ? (
                 <>
                     <View style={styles.body}>
-                        <Text style={styles.title}>Your tape is ready.</Text>
+                        <Text style={styles.title}>{version ? "Your new take is ready." : "Your tape is ready."}</Text>
                         <Text style={styles.tapeTitle}>{tape.title}</Text>
                         <Text style={styles.quote}>{`“${firstSentence(tape.intro)}”`}</Text>
                         <Text style={styles.signature}>Curious to see what Rae made for you?</Text>
@@ -101,17 +105,22 @@ export default function Mixing() {
                         <Button
                             title="Open tape"
                             onPress={() =>
-                                router.replace({
-                                    pathname: "/mixtapes/[id]",
-                                    params: { id: tape.id },
-                                })
+                                version && router.canGoBack()
+                                    ? router.back()
+                                    : router.replace({
+                                          pathname: "/mixtapes/[id]",
+                                          params: { id: tape.id },
+                                      })
                             }
                         />
-                        <Button
-                            title="Make another"
-                            variant="secondary"
-                            onPress={() => router.replace("/new-tape")}
-                        />
+                        
+                        {version ? null : (
+                            <Button
+                                title="Make another"
+                                variant="secondary"
+                                onPress={() => router.replace("/new-tape")}
+                            />
+                        )}
                     </View>
                 </>
             ) : failed ? (
