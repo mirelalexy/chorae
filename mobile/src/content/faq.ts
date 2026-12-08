@@ -36,6 +36,10 @@ export const FAQ = [
                 question: "What are tape stories?",
                 answer: "Story mode gives your tape a narrative arc. Rae organizes the songs into sides, taking you from one part of the story to the next.",
             },
+            {
+                question: "What if I don't like a tape?",
+                answer: "You can always ask Rae for a new take to explore a different direction. Be specific for great results. Each take consumes a slot.",
+            },
         ],
     },
     {
