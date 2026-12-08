@@ -64,7 +64,7 @@ const previousTrack = z.object({
 
 export const previousTapeSchema = z.object({
     title: z.string(),
-    versionNumber: z.number,
+    versionNumber: z.number(),
     summary: z.string().nullable(),
     intro: z.string(),
     sides: z.array(z.object({
