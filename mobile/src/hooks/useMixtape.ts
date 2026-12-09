@@ -2,7 +2,8 @@ import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { getMixtape, type Mixtape } from "@/api/mixtapes";
 
-export function useMixtape(id: string) {
+// The current take, or a specific take if a version number is provided.
+export function useMixtape(id: string, version?: number) {
     const [tape, setTape] = useState<Mixtape | null>(null);
     const [error, setError] = useState<string | null>(null);
 
@@ -10,7 +11,7 @@ export function useMixtape(id: string) {
         useCallback(() => {
             let current = true;
 
-            getMixtape(id)
+            getMixtape(id, version)
                 .then((found) => {
                     if (!current) return;
                     setTape(found);
@@ -25,7 +26,7 @@ export function useMixtape(id: string) {
             return () => {
                 current = false;
             };
-        }, [id]),
+        }, [id, version]),
     );
 
     return { tape, error, loading: tape === null && error === null };

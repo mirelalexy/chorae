@@ -14,10 +14,11 @@ type Props = {
     index: number;
     start: number;
     startOpen?: boolean;
+    newSongs?: Set<string>; // mbids to mark as new in this take
 };
 
 // Display a mixtape side as an expandable chapter.
-export function SideChapter({ side, index, start, startOpen = false }: Props) {
+export function SideChapter({ side, index, start, startOpen = false, newSongs }: Props) {
     const [expanded, setExpanded] = useState(startOpen);
     const letter = sideLetter(index);
     const stats = sideStats(side);
@@ -61,6 +62,7 @@ export function SideChapter({ side, index, start, startOpen = false }: Props) {
                             track={track}
                             number={start + trackIndex}
                             isLast={trackIndex === side.tracks.length - 1}
+                            isNew={newSongs?.has(track.mbid) ?? false}
                         />
                     ))}
                 </View>

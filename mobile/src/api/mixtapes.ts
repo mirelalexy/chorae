@@ -16,7 +16,7 @@ export type Job = {
     error: string | null;
     mixtapeId: string | null;
     title: string | null; // the tape's name, once Rae has written it
-    kind: "tape" | "version"; // a new tape, or a new take of one
+    kind: "tape" | "version"; // a new tape, or another take of an existing one
 };
 
 export type MixtapeSummary = {
@@ -94,6 +94,10 @@ export type Mixtape = {
     version: number;
     feedback: string | null; // what the user asked to change
     pendingJobId: string | null; // a new take Rae is making right now
+    isCurrent: boolean; // false when looking at an older take
+    versionCount: number; // how many takes the tape has
+    basedOn: number | null; // the take this one was made from
+    newSongs: string[]; // mbids of songs added on this take
     intro: string;
     summary: string;
     isStory: boolean;
@@ -150,11 +154,39 @@ export async function retryJob(id: string): Promise<void> {
     await api(`/jobs/${id}/retry`, { method: "POST" });
 }
 
-export async function getMixtape(id: string): Promise<Mixtape> {
-    return api<Mixtape>(`/mixtapes/${id}`);
+// Get the current take, or the take with that number.
+export async function getMixtape(id: string, version?: number): Promise<Mixtape> {
+    return api<Mixtape>(version ? `/mixtapes/${id}?version=${version}` : `/mixtapes/${id}`);
 }
 
-// Rename a tape, or give it a cover of its own (null goes back to the album covers grid).
+export type Take = {
+    number: number;
+    createdAt: string;
+    feedback: string | null;
+    isCurrent: boolean;
+    basedOn: number | null; // the parent take
+    trackCount: number;
+    totalMs: number;
+    changes: { added: number; kept: number; removed: number } | null; // track changes compared with the parent take
+};
+
+// Every take of a tape, newest first.
+export async function listTakes(id: string): Promise<Take[]> {
+    const res = await api<{ versions: Take[] }>(`/mixtapes/${id}/versions`);
+    return res.versions;
+}
+
+// Make this take current again. Other takes remain available.
+export async function restoreTake(id: string, number: number): Promise<void> {
+    await api(`/mixtapes/${id}/versions/${number}/restore`, { method: "POST" });
+}
+
+// Delete an older take. The current take cannot be deleted.
+export async function deleteTake(id: string, number: number): Promise<void> {
+    await api(`/mixtapes/${id}/versions/${number}`, { method: "DELETE" });
+}
+
+// Rename the tape or change its cover. Pass null to use the album covers grid again.
 export async function updateMixtape(id: string, changes: { title?: string; cover?: UploadedImage | null }): Promise<void> {
     await api(`/mixtapes/${id}`, { method: "PATCH", body: changes });
 }

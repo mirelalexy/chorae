@@ -80,6 +80,7 @@ function RootNavigator() {
 				<Stack.Screen name="mixtapes/[id]" />
 				<Stack.Screen name="mixtapes/edit/[id]" />
 				<Stack.Screen name="mixtapes/revise/[id]" />
+				<Stack.Screen name="mixtapes/takes/[id]" />
 				<Stack.Screen name="settings" />
 				<Stack.Screen name="edit-profile" />
 			</Stack.Protected>

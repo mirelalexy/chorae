@@ -9,12 +9,13 @@ type Props = {
     track: Track;
     number: number;
     isLast?: boolean;
+    isNew?: boolean;
 };
 
 const COVER_SIZE = 44;
 
 // A track that expands to reveal Rae's note.
-export function TrackRow({ track, number, isLast = false }: Props) {
+export function TrackRow({ track, number, isLast = false, isNew = false }: Props) {
     const [expanded, setExpanded] = useState(false);
     const pickedBy = track.isSeed ? "You" : "Rae";
     const length = trackLength(track.lengthMs);
@@ -51,6 +52,7 @@ export function TrackRow({ track, number, isLast = false }: Props) {
                     </Text>
 
                     <Text style={styles.artist} numberOfLines={1}>
+                        {isNew ?? <Text style={styles.new}>New · </Text>}
                         {track.artist}
                     </Text>
                 </View>
@@ -69,6 +71,11 @@ export function TrackRow({ track, number, isLast = false }: Props) {
 }
 
 const styles = StyleSheet.create({
+    new: {
+        color: colors.accent,
+        fontFamily: type.label.fontFamily,
+    },
+    
     container: {
         borderBottomWidth: StyleSheet.hairlineWidth,
         borderBottomColor: colors.line,

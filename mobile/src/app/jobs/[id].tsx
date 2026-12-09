@@ -44,7 +44,8 @@ export default function Mixing() {
                     return;
                 }
 
-                if (next.status === "failed") return;
+                // Done, but its take has since been deleted: nothing to open, so stop asking.
+                if (next.status === "done" || next.status === "failed") return;
             } catch (err) {
                 // Keep polling if the connection drops.
                 if (!stopped) {
@@ -75,6 +76,8 @@ export default function Mixing() {
     }
 
     const failed = job?.status === "failed";
+    // Finished, but the take it made was deleted later.
+    const gone = job?.status === "done" && !job.mixtapeId;
 
     // A new take of a tape returns to that tape. A new tape goes on to the library.
     const version = job?.kind === "version";
@@ -121,6 +124,17 @@ export default function Mixing() {
                                 onPress={() => router.replace("/new-tape")}
                             />
                         )}
+                    </View>
+                </>
+            ) : gone ? (
+                <>
+                    <View style={styles.body}>
+                        <Text style={styles.title}>That take was deleted.</Text>
+                        <Text style={styles.text}>Rae finished it, but it's not saved anymore.</Text>
+                    </View>
+
+                    <View style={styles.footer}>
+                        <Button title="Close" variant="secondary" onPress={leave} />
                     </View>
                 </>
             ) : failed ? (

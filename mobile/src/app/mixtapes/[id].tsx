@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { colors, space, type } from "@/theme";
@@ -16,11 +17,17 @@ import { SideChapter } from "@/components/tape/SideChapter";
 import { TextButton } from "@/components/TextButton";
 import { Button } from "@/components/Button";
 import { StarFourIcon } from "@/components/icons";
+import { deleteTake, restoreTake } from "@/api/mixtapes";
+import { confirm } from "@/utils/confirm";
 
 export default function MixtapePage() {
-    const { id } = useLocalSearchParams<{ id: string }>();
+    // ?version=2 opens take 2. Without it, the current take.
+    const { id, version } = useLocalSearchParams<{ id: string; version?: string }>();
     const insets = useSafeAreaInsets();
-    const { tape, error, loading } = useMixtape(id);
+    const { tape, error, loading } = useMixtape(id, version ? Number(version) : undefined);
+    
+    const [busy, setBusy] = useState<"restoring" | "deleting" | null>(null);
+    const [actionError, setActionError] = useState<string | null>(null);
 
     if (!tape) {
         return (
@@ -46,6 +53,52 @@ export default function MixtapePage() {
     // Keep track numbers continuous across sides.
     let nextTrack = 1;
 
+    // Looking at an older take: it can be restored or deleted, but not edited or changed.
+    const older = !tape.isCurrent;
+    const newSongs = new Set(tape.newSongs);
+
+    const openTakes = () => router.push({ 
+        pathname: "/mixtapes/takes/[id]", 
+        params: { id: tape.id },
+    });
+
+    async function restore() {
+        if (!tape || busy) return;
+
+        setBusy("restoring");
+        setActionError(null);
+
+        try {
+            await restoreTake(tape.id, tape.version);
+            // Show the tape as it is now, with this take as the current one.
+            router.replace({ 
+                pathname: "/mixtapes/[id]", 
+                params: { id: tape.id },
+            });
+        } catch (err) {
+            setActionError(err instanceof Error ? err.message : "Couldn't restore this take.");
+            setBusy(null);
+        }
+    }
+
+    async function remove() {
+        if (!tape || busy) return;
+
+        const sure = await confirm(`Delete take ${tape.version}?`, "Its songs and notes will be gone. Your other takes stay.", "Delete");
+        if (!sure) return;
+
+        setBusy("deleting");
+        setActionError(null);
+
+        try {
+            await deleteTake(tape.id, tape.version);
+            router.back();
+        } catch (err) {
+            setActionError(err instanceof Error ? err.message : "Couldn't delete this take.");
+            setBusy(null);
+        }
+    }
+
     return (
         <ScrollView
             style={styles.page}
@@ -54,7 +107,7 @@ export default function MixtapePage() {
             <TapeCover 
                 covers={coversOf(tape)} 
                 coverUrl={tape.coverUrl}
-                onEdit={() => router.push({
+                onEdit={older ? undefined : () => router.push({
                     pathname: "/mixtapes/edit/[id]",
                     params: { id: tape.id },
                 })}
@@ -63,7 +116,8 @@ export default function MixtapePage() {
             <View style={styles.body}>
                 <Text style={styles.kind}>
                     {KIND[tape.origin]}
-                    {tape.version > 1 ? ` · Take ${tape.version}` : ""}
+                    {tape.versionCount > 1 ? ` · Take ${tape.version}` : ""}
+                    {tape.basedOn ? ` · from take ${tape.basedOn}` : ""}
                 </Text>
                 <Text style={styles.title} accessibilityRole="header">
                     {tape.title}
@@ -73,15 +127,31 @@ export default function MixtapePage() {
                     {tracks.length} {tracks.length === 1 ? "song" : "songs"} · {duration(totalMs)} · {tape.sides.length} {tape.sides.length > 1 ? "sides" : "side"}
                 </Text>
 
+                {tape.versionCount > 1 ? (
+                    <TextButton title={`All ${tape.versionCount} takes`} onPress={openTakes} />
+                ) : null}
+
+                {older ? (
+                    <View style={styles.viewing}>
+                        <Text style={styles.viewingText}>
+                            You're looking at take {tape.version}. Your current take is still saved.
+                        </Text>
+                        <Button title={`Restore take ${tape.version}`} onPress={restore} loading={busy === "restoring"} disabled={busy === "deleting"} />
+                        {actionError && busy === null ? <Text style={styles.actionError}>{actionError}</Text> : null}
+                    </View>
+                ) : null}
+
                 <Text style={styles.summary}>{tape.summary}</Text>
 
                 {tape.feedback && (
                     <Text style={styles.asked}>{`You asked: “${tape.feedback}”`}</Text>
                 )}
 
-                {tape.pendingJobId && (
+                {(tape.pendingJobId && !older) ?? (
                     <View style={styles.pending}>
-                        <Text style={styles.pendingText}>Rae is making a new take of this tape.</Text>
+                        <Text style={styles.pendingText}>
+                            Rae is making a new take of this tape.
+                        </Text>
                         <TextButton
                             title="See progress"
                             onPress={() => router.push({ 
@@ -130,7 +200,14 @@ export default function MixtapePage() {
                     <MixBar yours={mix.yours} rae={mix.rae} />
                 </Section>
 
-                <Section title="Tracks" subtitle="Open a side, then tap a song to read why it's here.">
+                <Section 
+                    title="Tracks" 
+                    subtitle={
+                        newSongs.size > 0
+                            ? `Open a side, then tap a song to read why it's here. ${newSongs.size} ${newSongs.size === 1 ? "song is" : "songs are"} new since take ${tape.basedOn}.`
+                            : "Open a side, then tap a song to read why it's here."
+                    }
+                >
                     {tape.sides.map((side, index) => {
                         const start = nextTrack;
                         nextTrack += side.tracks.length;
@@ -142,15 +219,30 @@ export default function MixtapePage() {
                                 index={index}
                                 start={start}
                                 startOpen={index === 0}
+                                newSongs={newSongs}
                             />
                         );
                     })}
                 </Section>
 
-                {tape.pendingJobId ? null : (
+                {older ? (
+                    <View style={styles.newTake}>
+                        {actionError ??
+                            <Text style={styles.actionError}>{actionError}</Text>
+                        }
+
+                        <Button 
+                            title="Delete this take" 
+                            variant="danger" 
+                            onPress={remove} 
+                            loading={busy === "deleting"} 
+                            disabled={busy === "restoring"} 
+                        />
+                    </View>
+                ) : tape.pendingJobId ? null : (
                     <Section
                         title="Not quite right?"
-                        subtitle="We can keep the parts that feel right and give the rest a new direction."
+                        subtitle="Tell me what to change and I'll make another take. More rock? Something calmer? Just say."
                     >
                         <View style={styles.newTake}>
                             <Button
@@ -161,7 +253,9 @@ export default function MixtapePage() {
                                     params: { id: tape.id },
                                 })}
                             />
-                            <Text style={styles.footnote}>Your current take isn't going anywhere.</Text>
+                            <Text style={styles.footnote}>
+                                This take stays saved, and you can restore it any time.
+                            </Text>
                         </View>
                     </Section>
                 )}
@@ -270,5 +364,24 @@ const styles = StyleSheet.create({
         ...type.small,
         color: colors.text,
         flex: 1,
+    },
+
+    viewing: {
+        gap: space.md,
+        padding: space.lg,
+        marginTop: space.sm,
+        borderRadius: 18,
+        backgroundColor: colors.glow,
+    },
+
+    viewingText: {
+        ...type.body,
+        color: colors.text,
+    },
+
+    actionError: {
+        ...type.small,
+        color: colors.error,
+        textAlign: "center",
     },
 });
