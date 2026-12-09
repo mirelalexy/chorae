@@ -94,7 +94,8 @@ async function runJob(job: Job) {
     const title = finalTitle(draft.title, request);
     const { versionId } = request.revision
         ? await saveVersion({ 
-            mixtapeId: request.revision.mixtapeId, 
+            mixtapeId: request.revision.mixtapeId,
+            basedOnVersionId: request.revision.basedOnVersionId ?? null,
             feedback: request.revision.feedback, 
             request, 
             draft, 

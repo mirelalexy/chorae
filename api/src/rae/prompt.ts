@@ -1,5 +1,5 @@
 import { type Discovery, type Personal } from "./personal";
-import { type JobInput, MAX_TRACKS_PER_ARTIST, type DraftRequest, Revision } from "./schemas";
+import { type JobInput, MAX_TRACKS_PER_ARTIST, type DraftRequest, type Revision } from "./schemas";
 import { writesInLowercase } from "./title";
 
 // Shape Rae's personality and guide her.
@@ -356,7 +356,7 @@ export function questionsMessage(prompt: string, seeds: { title: string; artist:
 const sideLetter = (index: number) => String.fromCharCode(65 + index);
 
 // Create a new version (take): the tape as it is, and what the user wants to change.
-export function revisionSection({ previous, feedback }: Revision): string {
+export function revisionSection({ previous, feedback, feedbackHistory }: Revision): string {
     const sides = previous.sides
         .map((side, i) => {
             const tracks = side.tracks
@@ -375,7 +375,13 @@ export function revisionSection({ previous, feedback }: Revision): string {
     ${sides}
     </previous>
 
-    What they want changed:
+    ${feedbackHistory.length ? `Feedback from previous takes, oldest first. Keep these
+    in mind unless what they want now changes them:
+    <feedback_history>
+    ${feedbackHistory.map((entry) => `- For take ${entry.versionNumber}: ${entry.feedback}`).join("\n    ")}
+    </feedback_history>
+
+    ` : ""}What they want changed now:
     <request>
     ${feedback}
     </request>
@@ -450,7 +456,7 @@ export function draftMessage(request: DraftRequest | JobInput): string {
         Be conversational and distinctive. Avoid generic praise,
         repetitive explanations, and invented personal narratives.`;
 
-    return `Make the mixtape.
+    return `${revision ? "Make a new version of their mixtape." : "Make the mixtape."}
     
     <request>
     ${request.prompt}

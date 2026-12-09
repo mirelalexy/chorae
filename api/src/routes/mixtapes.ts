@@ -224,33 +224,55 @@ jobs.post("/:id/retry", async (req, res) => {
 });
 
 // GET /mixtapes/:id -> the finished mixtape
+// ?version=2 shows take 2. Without it, shows the current take.
+const versionQuery = z.object({
+    version: z.coerce.number().int().positive().optional(),
+});
+
 mixtapes.get("/:id", async (req, res) => {
     const params = idParam.safeParse(req.params);
-    if (!params.success) {
+    const query = versionQuery.safeParse(req.query);
+
+    if (!params.success || !query.success) {
         res.status(404).json({ error: "No such mixtape." });
         return;
     }
+
+    const versionNumber = query.data.version ?? null;
 
     const header = await pool.query(
         `SELECT m.id, m.title, m.origin, m.share_slug, m.cover_image, 
                 v.id AS version_id, v.version_number, v.intro, v.is_story, 
-                v.missing_seeds, v.summary, v.feedback,
+                v.missing_seeds, v.summary, v.feedback, v.based_on_version_id, v.id = m.current_version_id AS is_current,
+                (SELECT version_number FROM mixtape_versions WHERE id = v.based_on_version_id) AS based_on,
+                (SELECT count(*)::int FROM mixtape_versions WHERE mixtape_id = m.id) AS version_count,
                 (SELECT id FROM generation_jobs
                 WHERE mixtape_id = m.id 
                     AND status IN ('queued', 'drafting', 'matching', 'saving')
                 ORDER BY created_at DESC LIMIT 1) AS pending_job_id
-         FROM mixtapes m
-         JOIN mixtape_versions v ON v.id = m.current_version_id
-         WHERE m.id = $1 AND m.user_id = $2`,
-         [params.data.id, res.locals.userId]
+        FROM mixtapes m
+        JOIN mixtape_versions v ON v.mixtape_id = m.id
+            AND (CASE WHEN $3::int IS NULL THEN v.id = m.current_version_id ELSE v.version_number = $3 END)
+        WHERE m.id = $1 AND m.user_id = $2`,
+        [params.data.id, res.locals.userId, versionNumber]
     );
 
     const mixtape = header.rows[0];
     if (!mixtape) {
-        res.status(404).json({ error: "No such mixtape." });
+        res.status(404).json({ error: versionNumber ? "No such take." : "No such mixtape." });
         return;
     }
 
+    // Songs on this take that weren't on the take it was made from.
+    const added = mixtape.based_on_version_id
+        ? await pool.query<{ recording_mbid: string }>(
+            `SELECT recording_mbid FROM version_tracks WHERE version_id = $1
+            EXCEPT
+            SELECT recording_mbid FROM version_tracks WHERE version_id = $2`,
+            [mixtape.version_id, mixtape.based_on_version_id],
+        )
+        : { rows: [] };
+    
     const sides = await pool.query(
         `SELECT position, title, mood_line
          FROM version_sides
@@ -277,6 +299,10 @@ mixtapes.get("/:id", async (req, res) => {
         version: mixtape.version_number,
         feedback: mixtape.feedback, // what user asked to change
         pendingJobId: mixtape.pending_job_id, // a new version Rae is making right now
+        isCurrent: mixtape.is_current,
+        versionCount: mixtape.version_count,
+        basedOn: mixtape.based_on, // the take number it was made from, or null if it's the first take
+        newSongs: added.rows.map((r) => r.recording_mbid), // mbids not on the take it was made from
         intro: mixtape.intro,
         summary: mixtape.summary,
         isStory: mixtape.is_story,
@@ -427,6 +453,35 @@ function requestOf(version: {
     };
 }
 
+// Get the feedback history of a take, going back until the first take, oldest first.
+// Rae needs to know the context of all the previous takes to offer better results.
+async function previousFeedback(versionId: string): Promise<{ versionNumber: number; feedback: string }[]> {
+    const result = await pool.query<{ version_number: number; feedback: string }>(
+        `WITH RECURSIVE chain AS (
+            SELECT id, based_on_version_id, version_number, feedback, 0 AS depth
+            FROM mixtape_versions 
+            WHERE id = $1
+
+            UNION ALL
+
+            SELECT p.id, p.based_on_version_id, p.version_number, p.feedback, c.depth + 1
+            FROM mixtape_versions p 
+            JOIN chain c ON p.id = c.based_on_version_id
+            WHERE c.depth < 100
+        )
+        SELECT version_number, feedback 
+        FROM chain 
+        WHERE feedback IS NOT NULL 
+        ORDER BY depth DESC`,
+        [versionId],
+    );
+
+    return result.rows.map((r) => ({ 
+        versionNumber: r.version_number, 
+        feedback: r.feedback,
+    }));
+}
+
 // The tape as it is now, for Rae to start a new version from.
 async function previousTape(
     versionId: string, 
@@ -541,6 +596,8 @@ mixtapes.post("/:id/versions", async (req, res) => {
             mixtapeId: tape.id,
             feedback: body.data.feedback,
             previous: await previousTape(tape.version_id, tape.title, tape.version_number, tape.summary, tape.intro),
+            basedOnVersionId: tape.version_id,
+            feedbackHistory: await previousFeedback(tape.version_id),
         },
     });
 
@@ -552,4 +609,198 @@ mixtapes.post("/:id/versions", async (req, res) => {
     );
 
     res.status(202).json({ jobId: job.rows[0]!.id });
+});
+
+const takeParams = z.object({ 
+    id: z.uuid(), 
+    number: z.coerce.number().int().positive(),
+});
+
+// Is Rae making a new take of this tape right now?
+async function isGeneratingTake(mixtapeId: string): Promise<boolean> {
+    const busy = await pool.query(
+        `SELECT 1 
+        FROM generation_jobs
+        WHERE mixtape_id = $1 
+            AND status IN ('queued', 'drafting', 'matching', 'saving')
+        LIMIT 1`,
+        [mixtapeId],
+    );
+
+    return busy.rows.length > 0;
+}
+
+// GET /mixtapes/:id/versions -> { versions: [...] } (newest first)
+// Each take shows its origin and how its tracks differ from its parent.
+mixtapes.get("/:id/versions", async (req, res) => {
+    const params = idParam.safeParse(req.params);
+    if (!params.success) {
+        res.status(404).json({ error: "No such mixtape." });
+        return;
+    }
+
+    const result = await pool.query(
+        `SELECT v.version_number, v.source, v.feedback, v.created_at,
+                v.id = m.current_version_id AS is_current,
+                b.version_number AS based_on,
+                (SELECT count(*)::int 
+                 FROM version_tracks 
+                 WHERE version_id = v.id) AS track_count,
+                (SELECT coalesce(sum(t.length_ms), 0)
+                 FROM version_tracks vt 
+                 JOIN tracks t ON t.mbid = vt.recording_mbid
+                 WHERE vt.version_id = v.id) AS total_ms,
+                (SELECT count(*)::int 
+                 FROM (
+                    SELECT recording_mbid 
+                    FROM version_tracks 
+                    WHERE version_id = v.id
+                    EXCEPT
+                    SELECT recording_mbid 
+                    FROM version_tracks 
+                    WHERE version_id = v.based_on_version_id
+                 ) added_tracks) AS added,
+                (SELECT count(*)::int 
+                 FROM (
+                    SELECT recording_mbid 
+                    FROM version_tracks 
+                    WHERE version_id = v.based_on_version_id
+                    EXCEPT 
+                    SELECT recording_mbid 
+                    FROM version_tracks 
+                    WHERE version_id = v.id
+                 ) removed_tracks) AS removed
+        FROM mixtapes m
+        JOIN mixtape_versions v ON v.mixtape_id = m.id
+        LEFT JOIN mixtape_versions b ON b.id = v.based_on_version_id
+        WHERE m.id = $1 AND m.user_id = $2
+        ORDER BY v.version_number DESC`,
+        [params.data.id, res.locals.userId],
+    );
+
+    if (result.rows.length === 0) {
+        res.status(404).json({ error: "No such mixtape." });
+        return;
+    }
+
+    res.json({
+        versions: result.rows.map((v) => {
+            const changes = v.based_on === null
+                ? null
+                : {
+                    added: v.added,
+                    kept: v.track_count - v.added,
+                    removed: v.removed,
+                };
+
+            return {
+                number: v.version_number,
+                createdAt: v.created_at,
+                feedback: v.feedback,
+                isCurrent: v.is_current,
+                basedOn: v.based_on,
+                trackCount: v.track_count,
+                totalMs: Number(v.total_ms),
+                changes,
+            };
+        }),
+    });
+});
+
+// Message shown when the user tries to modify a tape while Rae is generating a new take. 
+const BUSY = "Rae is making a new take of this tape. Try again when she's done.";
+
+// POST /mixtapes/:id/versions/:number/restore -> 204
+// Makes that take the current one.
+// Nothing is deleted or copied: every other take stays, ready to restore too.
+mixtapes.post("/:id/versions/:number/restore", async (req, res) => {
+    const params = takeParams.safeParse(req.params);
+    if (!params.success) {
+        res.status(404).json({ error: "No such take." });
+        return;
+    }
+
+    // Prevent restoring a take while Rae is generating another one, which could overwrite the restored take.
+    if (await isGeneratingTake(params.data.id)) {
+        res.status(409).json({ error: BUSY });
+        return;
+    }
+
+    const result = await pool.query(
+        `UPDATE mixtapes m
+        SET current_version_id = v.id, updated_at = now()
+        FROM mixtape_versions v
+        WHERE m.id = $1 AND m.user_id = $2 AND v.mixtape_id = m.id AND v.version_number = $3
+        RETURNING m.id`,
+        [params.data.id, res.locals.userId, params.data.number],
+    );
+
+    if (!result.rowCount) {
+        res.status(404).json({ error: "No such take." });
+        return;
+    }
+    res.status(204).end();
+});
+
+// DELETE /mixtapes/:id/versions/:number -> 204
+// The current take cannot be deleted. The user must restore another take first.
+// Takes based on the deleted one are linked to its own parent instead.
+mixtapes.delete("/:id/versions/:number", async (req, res) => {
+    const params = takeParams.safeParse(req.params);
+    if (!params.success) {
+        res.status(404).json({ error: "No such take." });
+        return;
+    }
+
+    if (await isGeneratingTake(params.data.id)) {
+        res.status(409).json({ error: BUSY });
+        return;
+    }
+
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+
+        const found = await client.query<{ id: string; based_on_version_id: string | null; is_current: boolean }>(
+            `SELECT v.id, v.based_on_version_id, v.id = m.current_version_id AS is_current
+            FROM mixtapes m
+            JOIN mixtape_versions v ON v.mixtape_id = m.id
+            WHERE m.id = $1 AND m.user_id = $2 AND v.version_number = $3
+            FOR UPDATE OF m`,
+            [params.data.id, res.locals.userId, params.data.number],
+        );
+        const take = found.rows[0];
+
+        if (!take) {
+            await client.query("ROLLBACK");
+            res.status(404).json({ error: "No such take." });
+            return;
+        }
+
+        if (take.is_current) {
+            await client.query("ROLLBACK");
+            res.status(409).json({ error: "That's the take you're on. Restore another one first, then delete this one." });
+            return;
+        }
+
+        // Preserve the version history by linking its children to its parent.
+        await client.query(
+            `UPDATE mixtape_versions 
+            SET based_on_version_id = $2 
+            WHERE based_on_version_id = $1`,
+            [take.id, take.based_on_version_id],
+        );
+        // Delete the take and its associated tracks. 
+        // The generation job counts even after its take is deleted.
+        await client.query(`DELETE FROM mixtape_versions WHERE id = $1`, [take.id]);
+
+        await client.query("COMMIT");
+    } catch (err) {
+        await client.query("ROLLBACK");
+        throw err;
+    } finally {
+        client.release();
+    }
+
+    res.status(204).end();
 });

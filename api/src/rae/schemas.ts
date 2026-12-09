@@ -79,6 +79,14 @@ export const revisionSchema = z.object({
     mixtapeId: z.string(),
     feedback: z.string(),
     previous: previousTapeSchema,
+    basedOnVersionId: z.string().optional(), // its parent take
+    // Feedback from this take and the ones before it, oldest first.
+    feedbackHistory: z.array(
+        z.object({ 
+            versionNumber: z.number(), 
+            feedback: z.string(),
+        }),
+    ).default([]),
 });
 export type Revision = z.infer<typeof revisionSchema>;
 

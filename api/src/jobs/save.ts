@@ -16,6 +16,7 @@ export type SaveInput = {
 type VersionInput = {
     mixtapeId: string;
     versionNumber: number;
+    basedOnVersionId: string | null;
     source: "rae" | "feedback"; // first take should come as Rae generated, then the next ones from feedback
     feedback: string | null;
     request: DraftRequest;
@@ -23,12 +24,12 @@ type VersionInput = {
     assembled: Assembled;
 };
 
-// A version with its sides and tracks.
+// Save a version with its sides and tracks.
 async function insertVersion(client: PoolClient, v: VersionInput): Promise<string> {
     const version = await client.query<{ id: string }>(
         `INSERT INTO mixtape_versions
-            (mixtape_id, version_number, source, prompt, answers, feedback, intro, is_story, missing_seeds, summary, minutes, seeds)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+            (mixtape_id, version_number, source, prompt, answers, feedback, intro, is_story, missing_seeds, summary, minutes, seeds, based_on_version_id)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
         RETURNING id`,
         [
             v.mixtapeId,
@@ -43,6 +44,7 @@ async function insertVersion(client: PoolClient, v: VersionInput): Promise<strin
             v.draft.summary,
             v.request.minutes,
             JSON.stringify(v.request.seeds),
+            v.basedOnVersionId,
         ]
     );
     const versionId = version.rows[0]!.id;
@@ -92,23 +94,24 @@ async function inTransaction<T>(work: (client: PoolClient) => Promise<T>): Promi
     }
 }
 
-// A new mixtape and its first version.
+// Save a new mixtape and its first version.
 export async function saveMixtape({ userId, request, draft, assembled }: SaveInput) {
     return inTransaction(async (client) => {
         // A random share link: /mixtape/<share_slug>.
         const shareSlug = randomBytes(9).toString("base64url");
 
         const mixtape = await client.query<{ id: string }>(
-            `INSERT INTO mixtapes (user_id, title, origin, share_slug)
-             VALUES ($1, $2, 'rae_generated', $3)
-             RETURNING id`,
-             [userId, draft.title, shareSlug]
+            `INSERT INTO mixtapes (user_id, title, origin, share_slug, last_version_number)
+            VALUES ($1, $2, 'rae_generated', $3, 1)
+            RETURNING id`,
+            [userId, draft.title, shareSlug]
         );
         const mixtapeId = mixtape.rows[0]!.id;
 
         const versionId = await insertVersion(client, {
             mixtapeId, 
             versionNumber: 1, 
+            basedOnVersionId: null,
             source: "rae", 
             feedback: null, 
             request, 
@@ -122,33 +125,39 @@ export async function saveMixtape({ userId, request, draft, assembled }: SaveInp
 // If Rae tries saving a version for a mixtape that does not exist anymore.
 export class MixtapeGoneError extends Error {}
 
-// A new version of an existing mixtape, which becomes its current one.
-// The title stays as it is: the person may have renamed the tape.
+// Save a new take of an existing mixtape and makes it the current one.
+// The title stays unchanged because the user may have renamed the mixtape.
 export async function saveVersion(
-    { mixtapeId, feedback, request, draft, assembled }:
-    { mixtapeId: string; feedback: string } & Omit<SaveInput, "userId">,
+    { mixtapeId, basedOnVersionId, feedback, request, draft, assembled }:
+    { mixtapeId: string; basedOnVersionId: string | null; feedback: string } & Omit<SaveInput, "userId">,
 ) {
     return inTransaction(async (client) => {
-        // Lock the mixtape so two versions saved at once cannot get the same number.
-        const found = await client.query(`
-            SELECT id 
-            FROM mixtapes 
-            WHERE id = $1 FOR UPDATE`, 
-            [mixtapeId]
-        );
-        
-        if (!found.rows[0]) throw new MixtapeGoneError("That tape was deleted.");
-
-        const last = await client.query<{ n: number }>(
-            `SELECT coalesce(max(version_number), 0)::int AS n 
-            FROM mixtape_versions 
-            WHERE mixtape_id = $1`,
+        // Assign the next take number.
+        // Prevent concurrent saves from getting the same number.
+        // Deleted take numbers are never reused.
+        const counted = await client.query<{ n: number }>(
+            `UPDATE mixtapes 
+            SET last_version_number = last_version_number + 1
+            WHERE id = $1
+            RETURNING last_version_number AS n`,
             [mixtapeId],
         );
 
+        if (!counted.rows[0]) throw new MixtapeGoneError("That tape was deleted.");
+
+        // The take it follows, if it still exists.
+        const basedOn = basedOnVersionId
+            ? await client.query(
+                `SELECT 1 
+                FROM mixtape_versions 
+                WHERE id = $1 AND mixtape_id = $2`, 
+                [basedOnVersionId, mixtapeId])
+            : null;
+
         const versionId = await insertVersion(client, {
             mixtapeId, 
-            versionNumber: last.rows[0]!.n + 1, 
+            versionNumber: counted.rows[0].n,
+            basedOnVersionId: basedOn?.rows.length ? basedOnVersionId! : null, 
             source: "feedback", 
             feedback, 
             request, 
