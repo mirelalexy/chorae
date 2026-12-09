@@ -147,7 +147,7 @@ export default function MixtapePage() {
                     <Text style={styles.asked}>{`You asked: “${tape.feedback}”`}</Text>
                 )}
 
-                {(tape.pendingJobId && !older) ?? (
+                {tape.pendingJobId && !older && (
                     <View style={styles.pending}>
                         <Text style={styles.pendingText}>
                             Rae is making a new take of this tape.

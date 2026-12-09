@@ -52,7 +52,7 @@ export function TrackRow({ track, number, isLast = false, isNew = false }: Props
                     </Text>
 
                     <Text style={styles.artist} numberOfLines={1}>
-                        {isNew ?? <Text style={styles.new}>New · </Text>}
+                        {isNew && <Text style={styles.new}>New · </Text>}
                         {track.artist}
                     </Text>
                 </View>
@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
         color: colors.accent,
         fontFamily: type.label.fontFamily,
     },
-    
+
     container: {
         borderBottomWidth: StyleSheet.hairlineWidth,
         borderBottomColor: colors.line,
