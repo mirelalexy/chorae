@@ -1,5 +1,6 @@
 import express, { type ErrorRequestHandler } from "express";
 import { auth } from "./routes/auth";
+import { account } from "./routes/account";
 import { health } from "./routes/health";
 import { artists, search } from "./routes/search";
 import { rae } from "./routes/rae";
@@ -11,7 +12,8 @@ import { uploads } from "./routes/uploads";
 export const app = express();
 
 app.use(express.json());
-app.use("/auth", auth)
+app.use("/auth", auth);
+app.use("/account", account);
 app.use("/health", health);
 app.use("/search", search);
 app.use("/artists", artists);
