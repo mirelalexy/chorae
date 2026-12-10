@@ -7,6 +7,7 @@ import { Button } from "@/components/Button";
 import { CheckIcon } from "@/components/icons";
 import { Screen } from "@/components/Screen";
 import { colors, space, type } from "@/theme";
+import { stageOf, STAGES } from "@/utils/jobs";
 
 const POLL_MS = 2000;
 
@@ -153,16 +154,18 @@ export default function Mixing() {
             ) : (
                 <>
                     <View style={styles.body}>
-                        <Text style={styles.title}>Mixing your tape</Text>
+                        <Text style={styles.title}>
+                            {version ? "Making a new take" : "Mixing your tape"}
+                        </Text>
 
                         <View
                             style={styles.stages}
                             accessibilityRole="progressbar"
                             accessibilityLabel="What Rae is doing"
                         >
-                            <Stage text="Writing the tracklist" state={stateOf(job, 0)} />
+                            <Stage text={STAGES[0]} state={stateOf(job, 0)} />
                             <Stage
-                                text="Finding the songs"
+                                text={STAGES[1]}
                                 state={stateOf(job, 1)}
                                 detail={
                                     job?.status === "matching" && job.tracksTotal
@@ -170,7 +173,7 @@ export default function Mixing() {
                                         : undefined
                                 }
                             />
-                            <Stage text="Putting it together" state={stateOf(job, 2)} />
+                            <Stage text={STAGES[2]} state={stateOf(job, 2)} />
                         </View>
                     </View>
 
@@ -188,14 +191,7 @@ export default function Mixing() {
 type StageState = "done" | "now" | "next";
 
 function stateOf(job: Job | null, stage: number): StageState {
-    const current = {
-        queued: 0,
-        drafting: 0,
-        matching: 1,
-        saving: 2,
-        done: 3,
-        failed: 3,
-    }[job?.status ?? "queued"];
+    const current = stageOf(job?.status);
 
     return stage < current ? "done" : stage === current ? "now" : "next";
 }

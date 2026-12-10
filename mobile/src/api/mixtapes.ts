@@ -7,6 +7,10 @@ export type ActiveJob = {
     id: string; 
     status: JobStatus; 
     prompt: string;
+    title: string | null;
+    kind: "tape" | "version";
+    tracksTotal: number | null;
+    tracksMatched: number;
 };
 
 export type Job = {
@@ -26,6 +30,7 @@ export type MixtapeSummary = {
     createdAt: string;
     updatedAt: string;
     isStory: boolean;
+    take: number; // the current take's number
     trackCount: number;
     totalMs: number;
     covers: string[];

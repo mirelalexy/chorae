@@ -80,3 +80,23 @@ export function monthYear(iso: string) {
         year: "numeric" 
     });
 }
+
+// "Today", "Yesterday", "3 days ago", "Last week", then the month.
+export function daysAgo(iso: string, now = new Date()): string {
+    const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const days = Math.round((day(now) - day(new Date(iso))) / 86400000);
+
+    if (days <= 0) return "Today";
+    if (days === 1) return "Yesterday";
+    if (days < 7) return `${days} days ago`;
+    if (days < 14) return "Last week";
+    return monthYear(iso);
+}
+
+// The second half of Rae's hello on Home.
+export function whatAreWeMaking(date = new Date()): string {
+    const hour = date.getHours();
+    if (hour < 12) return "What are we starting the day with?";
+    if (hour < 18) return "What are we making today?";
+    return "What are we making tonight?";
+}

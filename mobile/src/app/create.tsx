@@ -12,7 +12,8 @@ type Step = "moment" | "songs" | "details";
 
 export default function Create() {
     const { prompt: initialPrompt } = useLocalSearchParams<{ prompt?: string }>();
-    const [step, setStep] = useState<Step>("moment");
+    // Coming from Home with the moment already written: go straight to the songs.
+    const [step, setStep] = useState<Step>(initialPrompt?.trim() ? "songs" : "moment");
 
     const [prompt, setPrompt] = useState(initialPrompt ?? "");
     const [seeds, setSeeds] = useState<SongResult[]>([]);

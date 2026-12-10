@@ -8,7 +8,7 @@ import { colors, space, type } from "@/theme";
 import { useAuth } from "@/auth/AuthProvider";
 import { MOMENT_EXAMPLES } from "@/content/momentExamples";
 
-const MAX_PROMPT = 2000;
+export const MAX_PROMPT = 2000;
 
 type Props = {
     prompt: string;
