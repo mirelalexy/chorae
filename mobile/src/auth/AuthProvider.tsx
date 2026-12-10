@@ -22,6 +22,8 @@ type Auth = {
     logOut: () => Promise<void>;
     // Load the user again after something about them changed (like their name).
     refreshUser: () => Promise<void>;
+    // Clear the local session after it has been revoked by the API.  
+    forgetLogin: () => Promise<void>;
 };
 
 type Props = {
@@ -30,7 +32,7 @@ type Props = {
 
 const AuthContext = createContext<Auth | null>(null);
 
-// Knows whether someone is logged in, and offers sign up, log in and log out to every screen inside it.
+// Knows whether someone is logged in, and offers sign up, log in, and log out to every screen inside it.
 // Screens read it with useAuth().
 export function AuthProvider({ children }: Props) {
     const [status, setStatus] = useState<Status>("loading");
@@ -92,6 +94,7 @@ export function AuthProvider({ children }: Props) {
             const res = await api<{ user: User }>("/auth/me");
             setUser(res.user);
         },
+        forgetLogin: forget,
     };
 
     return <AuthContext.Provider value={auth}>{children}</AuthContext.Provider>;
