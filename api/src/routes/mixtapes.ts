@@ -61,7 +61,7 @@ mixtapes.get("/", async (req, res) => {
 
     const { rows } = await pool.query(
         `SELECT m.id, m.title, m.origin, m.created_at, m.updated_at, m.cover_image, 
-                v.is_story, stats.track_count, stats.total_ms, stats.covers
+                v.is_story, v.version_number, stats.track_count, stats.total_ms, stats.covers
          FROM mixtapes m
          JOIN mixtape_versions v ON v.id = m.current_version_id
          CROSS JOIN LATERAL (
@@ -94,6 +94,7 @@ mixtapes.get("/", async (req, res) => {
             createdAt: m.created_at,
             updatedAt: m.updated_at,
             isStory: m.is_story,
+            take: m.version_number, // the current take
             trackCount: m.track_count,
             totalMs: Number(m.total_ms), // bigint comes back from pg as a string
             covers: [...new Set<string>(m.covers ?? [])].slice(0, 4),
@@ -133,21 +134,43 @@ mixtapes.post("/", async(req, res) => {
     res.status(202).json({ jobId: result.rows[0]!.id });
 });
 
-// GET /jobs/active -> { job: { id, status, prompt } | null }, the newest mixtape
-// still being made, so Home can show it if the person left the working screen.
+// GET /jobs/active -> { job: { id, status, prompt, title, kind, tracksTotal, tracksMatched } | null }, the newest tape or take
+// still being made, so Home can show its progress.
 jobs.get("/active", async (_req, res) => {
-    const result = await pool.query<{ id: string; status: string; prompt: string }>(
-        `SELECT id, status, input->>'prompt' AS prompt
-         FROM generation_jobs
-         WHERE user_id = $1
-           AND mixtape_id IS NULL
-           AND status IN ('queued', 'drafting', 'matching', 'saving')
-         ORDER BY created_at DESC
-         LIMIT 1`,
-         [res.locals.userId],
+    const result = await pool.query(
+        `SELECT j.id, j.status, j.input, j.tracks_total, j.tracks_matched,
+                j.draft->>'title' AS draft_title, m.title AS tape_title
+        FROM generation_jobs j
+        LEFT JOIN mixtapes m ON m.id = j.mixtape_id
+        WHERE j.user_id = $1
+            AND j.status IN ('queued', 'drafting', 'matching', 'saving')
+        ORDER BY j.created_at DESC
+        LIMIT 1`,
+        [res.locals.userId],
     );
-    
-    res.json({ job: result.rows[0] ?? null });
+
+    const job = result.rows[0];
+    if (!job) {
+        res.json({ job: null });
+        return;
+    }
+
+    // A take keeps the title of its tape. A new tape has one once Rae has written it.
+    const version = Boolean(job.input.revision);
+
+    res.json({
+        job: {
+            id: job.id,
+            status: job.status,
+            prompt: job.input.prompt,
+            title: version
+                ? job.tape_title
+                : job.draft_title ? finalTitle(job.draft_title, job.input) : null,
+            kind: version ? "version" : "tape",
+            tracksTotal: job.tracks_total,
+            tracksMatched: job.tracks_matched,
+        },
+    });
 });
 
 // GET /jobs/:id -> { status, tracksTotal, tracksMatched, error, mixtapeId }
