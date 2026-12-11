@@ -100,3 +100,14 @@ export function whatAreWeMaking(date = new Date()): string {
     if (hour < 18) return "What are we making today?";
     return "What are we making tonight?";
 }
+
+// When displaying retry time for failed jobs.
+export function clockTime(iso: string): string {
+    return new Date(iso).toLocaleTimeString(
+        [], 
+        { 
+            hour: "2-digit", 
+            minute: "2-digit",
+        },
+    );
+}

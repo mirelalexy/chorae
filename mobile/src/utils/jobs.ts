@@ -9,7 +9,10 @@ export const STAGES = [
 ] as const;
 
 // Which stage a job is on: 0 to 2 while working, 3 once it's over.
-export function stageOf(status: JobStatus | undefined): number {
+// A job waiting on MusicBrainz already has a written tracklist, so it needs to find the songs.
+export function stageOf(status: JobStatus | undefined, waiting = false): number {
+    if (waiting) return 1;
+    
     return {
         queued: 0,
         drafting: 0,

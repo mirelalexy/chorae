@@ -1,10 +1,8 @@
-import { colors, space, type } from "@/theme";
-import { Text, View, StyleSheet, Pressable } from "react-native";
+import { space } from "@/theme";
+import { View, StyleSheet, Pressable } from "react-native";
 import { Wordmark } from "@/components/Wordmark";
-import { Button } from "@/components/Button";
 import { useAuth } from "@/auth/AuthProvider";
 import { Screen } from "@/components/Screen";
-import { greeting } from "@/utils/format";
 import { useHome } from "@/hooks/useHome";
 import { MOMENT_EXAMPLES } from "@/content/momentExamples";
 import { useEffect, useState } from "react";
@@ -71,6 +69,8 @@ export default function Home() {
                 <MixingCard
                     job={home.job}
                     onPress={() => router.push({ pathname: "/jobs/[id]", params: { id: home.job!.id } })}
+                    onRetry={home.retry}
+                    onDismiss={home.dismiss}
                 />
             )}
 

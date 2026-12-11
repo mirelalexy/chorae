@@ -1,25 +1,46 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import type { ActiveJob } from "@/api/mixtapes";
 import { colors, radius, space, type } from "@/theme";
 import { STAGES, stageOf } from "@/utils/jobs";
+import { clockTime } from "@/utils/format";
+import { XIcon } from "../icons";
+import { confirm } from "@/utils/confirm";
+import { useState } from "react";
 
 type Props = {
     job: ActiveJob;
     onPress: () => void;
+    onRetry: () => Promise<void>;
+    onDismiss: () => void;
 };
 
 // The tape Rae is making right now, with how far along she is.
-export function MixingCard({ job, onPress }: Props) {
-    const stage = stageOf(job.status);
-    const now = STAGES[Math.min(stage, STAGES.length - 1)];
+// If failed, it stays so it can be tried again.
+export function MixingCard({ job, onPress, onRetry, onDismiss }: Props) {
+    const title = job.kind === "version"
+        ? `A new take of ${job.title ?? "your tape"}`
+        : job.title ?? "Your new tape";
+
+    if (job.status === "failed") {
+        return (
+            <FailedCard
+                title={title}
+                error={job.error}
+                free={job.hasDraft}
+                onRetry={onRetry}
+                onDismiss={onDismiss}
+            />
+        );
+    }
+
+    const stage = stageOf(job.status, job.retryAt !== null);
+    const now = job.retryAt
+        ? `Trying again at ${clockTime(job.retryAt)}`
+        : STAGES[Math.min(stage, STAGES.length - 1)];
     const count =
         job.status === "matching" && job.tracksTotal
             ? ` · ${job.tracksMatched} of ${job.tracksTotal}`
             : "";
-
-    const title = job.kind === "version"
-        ? `A new take of ${job.title ?? "your tape"}`
-        : job.title ?? "Your new tape";
 
     return (
         <Pressable
@@ -51,6 +72,92 @@ export function MixingCard({ job, onPress }: Props) {
     );
 }
 
+type FailedProps = {
+    title: string;
+    error: string | null;
+    free: boolean;
+    onRetry: () => Promise<void>;
+    onDismiss: () => void;
+};
+
+function FailedCard({ title, error, free, onRetry, onDismiss }: FailedProps) {
+    const [retrying, setRetrying] = useState(false);
+    const [retryError, setRetryError] = useState<string | null>(null);
+
+    async function retry() {
+        if (retrying) return;
+
+        setRetrying(true);
+        setRetryError(null);
+
+        try {
+            await onRetry();
+        } catch (err) {
+            setRetryError(err instanceof Error ? err.message : "Couldn't try again.");
+        } finally {
+            setRetrying(false);
+        }
+    }
+
+    // Hiding it gives up the free retry, so ask first.
+    async function hide() {
+        const sure = await confirm(
+            "Hide this tape?",
+            free
+                ? "You won't be able to finish it later. It already used one of your slots, and hiding it won't give that back."
+                : "You won't be able to finish it later.",
+            "Hide"
+        );
+
+        if (sure) onDismiss();
+    }
+
+    return (
+        <View style={styles.card}>
+            <View style={styles.top}>
+                <Text style={[styles.label, styles.labelFailed]}>Didn't work</Text>
+
+                <Pressable
+                    onPress={hide}
+                    accessibilityRole="button"
+                    accessibilityLabel="Hide this failed tape"
+                    hitSlop={12}
+                    style={({ pressed }) => pressed && styles.pressed}
+                >
+                    <XIcon color={colors.textMuted} size={16} />
+                </Pressable>
+            </View>
+
+            <Text style={styles.title} numberOfLines={2}>{title}</Text>
+
+            <View style={styles.messages}>
+                <Text style={styles.message}>
+                    {retryError ?? error ?? "Something went wrong while mixing it."}
+                </Text>
+
+                {free && !retryError && (
+                    <Text style={styles.message}>
+                        Rae already wrote this one, so trying again is free.
+                    </Text>
+                )}
+            </View>
+            
+            <Pressable
+                onPress={retry}
+                disabled={retrying}
+                accessibilityRole="button"
+                accessibilityLabel="Try again"
+                accessibilityState={{ busy: retrying }}
+                style={({ pressed }) => [styles.retry, pressed && styles.pressed]}
+            >
+                {retrying
+                    ? <ActivityIndicator color={colors.textOnAccent} size="small" />
+                    : <Text style={styles.retryText}>Try again</Text>}
+            </Pressable>
+        </View>
+    );
+}
+
 const styles = StyleSheet.create({
     card: {
         backgroundColor: colors.field,
@@ -79,6 +186,36 @@ const styles = StyleSheet.create({
         letterSpacing: 0.6,
         textTransform: "uppercase",
         color: colors.accent,
+    },
+
+    labelFailed: {
+        color: colors.error,
+    },
+
+    message: {
+        ...type.small,
+        color: colors.textMuted,
+    },
+
+    messages: {
+        gap: space.xs,
+    },
+
+    retry: {
+        alignSelf: "flex-start",
+        minWidth: 112,
+        height: 40,
+        paddingHorizontal: space.lg,
+        borderRadius: radius.pill,
+        backgroundColor: colors.accent,
+        alignItems: "center",
+        justifyContent: "center",
+        marginTop: space.xs,
+    },
+
+    retryText: {
+        ...type.label,
+        color: colors.textOnAccent,
     },
 
     stage: {

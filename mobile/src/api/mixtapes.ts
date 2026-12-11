@@ -11,6 +11,9 @@ export type ActiveJob = {
     kind: "tape" | "version";
     tracksTotal: number | null;
     tracksMatched: number;
+    error: string | null; // why it failed, or why it's waiting
+    retryAt: string | null; // set while it waits for MusicBrainz to be less busy
+    hasDraft: boolean; // Rae already wrote it, so trying again is free
 };
 
 export type Job = {
@@ -21,6 +24,7 @@ export type Job = {
     mixtapeId: string | null;
     title: string | null; // the tape's name, once Rae has written it
     kind: "tape" | "version"; // a new tape, or another take of an existing one
+    retryAt: string | null;
 };
 
 export type MixtapeSummary = {
@@ -157,6 +161,11 @@ export async function getJob(id: string): Promise<Job> {
 
 export async function retryJob(id: string): Promise<void> {
     await api(`/jobs/${id}/retry`, { method: "POST" });
+}
+
+// Stop showing a failed job on Home.
+export async function dismissJob(id: string): Promise<void> {
+    await api(`/jobs/${id}/dismiss`, { method: "POST" });
 }
 
 // Get the current take, or the take with that number.

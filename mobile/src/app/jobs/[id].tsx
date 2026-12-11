@@ -8,6 +8,7 @@ import { CheckIcon } from "@/components/icons";
 import { Screen } from "@/components/Screen";
 import { colors, space, type } from "@/theme";
 import { stageOf, STAGES } from "@/utils/jobs";
+import { clockTime } from "@/utils/format";
 
 const POLL_MS = 2000;
 
@@ -175,10 +176,18 @@ export default function Mixing() {
                             />
                             <Stage text={STAGES[2]} state={stateOf(job, 2)} />
                         </View>
-                    </View>
 
+                        {job?.retryAt ? (
+                            <Text style={styles.text}>
+                                MusicBrainz is busy, so Rae is taking a short break. 
+                                She'll try again at {clockTime(job.retryAt)}.
+                            </Text>
+                        ) : null}
+                    </View>
+                    
                     <Text style={[styles.text, styles.footer]}>
-                        This can take a minute or two, maybe a bit more depending on length chosen. You can close this and find the tape when it's ready.
+                        This can take a minute or two, maybe a bit more depending on length chosen. 
+                        You can close this and find the tape when it's ready.
                     </Text>
                 </>
             )}
@@ -191,7 +200,7 @@ export default function Mixing() {
 type StageState = "done" | "now" | "next";
 
 function stateOf(job: Job | null, stage: number): StageState {
-    const current = stageOf(job?.status);
+    const current = stageOf(job?.status, Boolean(job?.retryAt));
 
     return stage < current ? "done" : stage === current ? "now" : "next";
 }

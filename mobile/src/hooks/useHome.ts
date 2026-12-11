@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import {
+    dismissJob,
     getActiveJob,
     getToday,
     listMixtapes,
+    retryJob,
     type ActiveJob,
     type MixtapeSummary,
     type Today,
@@ -75,7 +77,8 @@ export function useHome() {
     );
 
     // Follow the tape being made. Once it finishes, refresh the tape list.
-    const jobId = job?.id ?? null;
+    // A failed job stays until tried again or hidden.
+    const jobId = job && job.status !== "failed" ? job.id : null;
 
     useEffect(() => {
         if (!focused || !jobId) return;
@@ -106,5 +109,22 @@ export function useHome() {
         };
     }, [focused, jobId, loadTapes]);
 
-    return { job, recent, today, avatarUrl, hasNote };
+    // Retry a failed job. No new draft needed.
+    const retry = useCallback(async () => {
+        if (!job) return;
+
+        await retryJob(job.id);
+        setJob(await getActiveJob());
+    }, [job]);
+
+    // Hide a failed job, and show whatever comes next.
+    const dismiss = useCallback(async () => {
+        if (!job) return;
+        setJob(null);
+
+        await dismissJob(job.id).catch(() => {});
+        setJob(await getActiveJob().catch(() => null));
+    }, [job]);
+
+    return { job, recent, today, avatarUrl, hasNote, retry, dismiss };
 }
