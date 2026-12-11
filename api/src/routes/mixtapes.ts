@@ -147,7 +147,7 @@ jobs.get("/active", async (_req, res) => {
         WHERE j.user_id = $1
             AND j.status IN ('queued', 'drafting', 'matching', 'saving')
                 OR (j.status = 'failed' AND j.dismissed_at IS NULL
-                    AND (j.draft IS NOT NULL OR j.updated_at > now() - interval '24 hours')))
+                    AND (j.draft IS NOT NULL OR j.updated_at > now() - interval '24 hours'))
          ORDER BY (j.status = 'failed'), j.created_at DESC
          LIMIT 1`,
         [res.locals.userId],
