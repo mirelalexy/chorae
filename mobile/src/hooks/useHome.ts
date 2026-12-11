@@ -12,6 +12,7 @@ import {
 } from "@/api/mixtapes";
 import { getProfile } from "@/api/profile";
 import { getRaePreferences } from "@/api/rae";
+import { nextCheckIn } from "@/utils/jobs";
 
 const POLL_MS = 3000;
 const RECENT = 3;
@@ -84,12 +85,17 @@ export function useHome() {
         if (!focused || !jobId) return;
 
         let stopped = false;
-        const timer = setInterval(async () => {
+        let timer: ReturnType<typeof setTimeout>;
+
+        async function check() {
+            let wait = POLL_MS;
+
             try {
                 const next = await getActiveJob();
                 if (stopped) return;
 
                 setJob(next);
+                wait = nextCheckIn(next?.retryAt, POLL_MS);
 
                 if (next?.id !== jobId) {
                     const loaded = await loadTapes();
@@ -99,9 +105,13 @@ export function useHome() {
                     setToday(loaded.today);
                 }
             } catch {
-                // Try again on the next tick.
+                // Try again on the next check.
             }
-        }, POLL_MS);
+
+            if (!stopped) timer = setTimeout(check, wait);
+        }
+
+        timer = setTimeout(check, POLL_MS);
 
         return () => {
             stopped = true;

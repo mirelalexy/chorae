@@ -56,7 +56,11 @@ export async function api<T>(path: string, { method = "GET", body }: Options = {
     // 204 (success, but no content, like when logging out) has no body to read.
     const raw = res.status === 204 ? "" : await res.text();
 
-    console.log("[API]", method, path, res.status, raw);
+    // Long answers (a whole prompt, a tape) are cut short so the log stays readable.
+    const shown = raw.length > 200 
+        ? `${raw.slice(0, 200)}... (${raw.length} chars)` 
+        : raw;
+    console.log("[API]", method, path, res.status, shown);
 
     let data: any = null;
 

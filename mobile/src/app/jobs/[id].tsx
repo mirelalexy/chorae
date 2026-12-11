@@ -7,7 +7,7 @@ import { Button } from "@/components/Button";
 import { CheckIcon } from "@/components/icons";
 import { Screen } from "@/components/Screen";
 import { colors, space, type } from "@/theme";
-import { stageOf, STAGES } from "@/utils/jobs";
+import { nextCheckIn, stageOf, STAGES } from "@/utils/jobs";
 import { clockTime } from "@/utils/format";
 
 const POLL_MS = 2000;
@@ -33,9 +33,13 @@ export default function Mixing() {
         setError(null);
 
         async function check() {
+            let wait = POLL_MS;
+
             try {
                 const next = await getJob(id);
                 if (stopped) return;
+
+                wait = nextCheckIn(next.retryAt, POLL_MS);
 
                 setJob(next);
                 setError(null);
