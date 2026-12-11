@@ -134,18 +134,22 @@ mixtapes.post("/", async(req, res) => {
     res.status(202).json({ jobId: result.rows[0]!.id });
 });
 
-// GET /jobs/active -> { job: { id, status, prompt, title, kind, tracksTotal, tracksMatched } | null }, the newest tape or take
-// still being made, so Home can show its progress.
+// GET /jobs/active -> { job: { id, status, prompt, title, kind, tracksTotal, tracksMatched,
+// error, retryAt, hasDraft } | null }
+// The newest tape or take still being made, so Home can show its progress.
 jobs.get("/active", async (_req, res) => {
     const result = await pool.query(
-        `SELECT j.id, j.status, j.input, j.tracks_total, j.tracks_matched,
-                j.draft->>'title' AS draft_title, m.title AS tape_title
+        `SELECT j.id, j.status, j.input, j.tracks_total, j.tracks_matched, j.error, j.run_after,
+                j.draft->>'title' AS draft_title, (j.draft IS NOT NULL) AS has_draft, 
+                m.title AS tape_title
         FROM generation_jobs j
         LEFT JOIN mixtapes m ON m.id = j.mixtape_id
         WHERE j.user_id = $1
             AND j.status IN ('queued', 'drafting', 'matching', 'saving')
-        ORDER BY j.created_at DESC
-        LIMIT 1`,
+                OR (j.status = 'failed' AND j.dismissed_at IS NULL
+                    AND (j.draft IS NOT NULL OR j.updated_at > now() - interval '24 hours')))
+         ORDER BY (j.status = 'failed'), j.created_at DESC
+         LIMIT 1`,
         [res.locals.userId],
     );
 
@@ -169,11 +173,44 @@ jobs.get("/active", async (_req, res) => {
             kind: version ? "version" : "tape",
             tracksTotal: job.tracks_total,
             tracksMatched: job.tracks_matched,
+            error: job.error,
+            retryAt: retryAt(job),
+            hasDraft: job.has_draft,
         },
     });
 });
 
-// GET /jobs/:id -> { status, tracksTotal, tracksMatched, error, mixtapeId }
+// When a job waiting on MusicBrainz goes again, or null when it is not waiting.
+function retryAt(job: { status: string; run_after: Date | null }): Date | null {
+    return job.status === "queued" && job.run_after && job.run_after > new Date() 
+        ? job.run_after 
+        : null;
+}
+
+// POST /jobs/:id/dismiss -> 204, a failed job stops showing on Home
+jobs.post("/:id/dismiss", async (req, res) => {
+    const params = idParam.safeParse(req.params);
+    if (!params.success) {
+        res.status(404).json({ error: "No such job." });
+        return;
+    }
+
+    const result = await pool.query(
+        `UPDATE generation_jobs 
+        SET dismissed_at = now()
+        WHERE id = $1 AND user_id = $2 AND status = 'failed'`,
+        [params.data.id, res.locals.userId]
+    );
+
+    if (result.rowCount === 0) {
+        res.status(404).json({ error: "No failed job to hide." });
+        return;
+    }
+
+    res.status(204).end();
+});
+
+// GET /jobs/:id -> { status, tracksTotal, tracksMatched, error, mixtapeId, title, kind, retryAt }
 // The app asks every few seconds while it's working.
 jobs.get("/:id", async (req, res) => {
     const params = idParam.safeParse(req.params);
@@ -183,7 +220,7 @@ jobs.get("/:id", async (req, res) => {
     }
 
     const result = await pool.query(
-        `SELECT j.status, j.tracks_total, j.tracks_matched, j.error, v.mixtape_id,
+        `SELECT j.status, j.tracks_total, j.tracks_matched, j.error, j.run_after, v.mixtape_id,
                 j.input, j.draft->>'title' AS draft_title
          FROM generation_jobs j
          LEFT JOIN mixtape_versions v ON v.id = j.result_version_id
@@ -207,6 +244,8 @@ jobs.get("/:id", async (req, res) => {
         title: job.draft_title ? finalTitle(job.draft_title, job.input) : null,
         // A new version of a tape or a new tape.
         kind: job.input.revision ? "version" : "tape",
+        // Set while it waits for MusicBrainz to be less busy.
+        retryAt: retryAt(job),
     });
 });
 
@@ -238,9 +277,11 @@ jobs.post("/:id/retry", async (req, res) => {
 
     await pool.query(
         `UPDATE generation_jobs
-         SET status = 'queued', error = NULL, tracks_matched = 0, updated_at = now()
-         WHERE id = $1`,
-         [params.data.id]
+        SET status = 'queued', error = NULL, tracks_matched = 0, 
+            updated_at = now(), auto_retries = 0, 
+            run_after = NULL, dismissed_at = NULL
+        WHERE id = $1`,
+        [params.data.id]
     );
 
     res.status(202).json({ jobId: params.data.id });

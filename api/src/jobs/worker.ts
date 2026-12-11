@@ -11,11 +11,16 @@ import { MixtapeGoneError, saveMixtape, saveVersion } from "./save";
 // Run generation jobs, one at a time: draft, match on MusicBrainz, then save.
 const IDLE_WAIT_MS = 2000;
 
+// When MusicBrainz is still busy, wait this many minutes and go again.
+// After the last one, the job fails.
+const AUTO_RETRY_MINUTES = [1, 3, 10];
+
 type Job = { 
     id: string;
     user_id: string;
     input: unknown;
     draft: unknown;
+    auto_retries: number;
 };
 
 class JobError extends Error {}
@@ -25,15 +30,16 @@ class JobError extends Error {}
 async function claimNextJob(): Promise<Job | null> {
     const result = await pool.query<Job>(
         `UPDATE generation_jobs
-         SET status = 'drafting', updated_at = now()
-         WHERE id = (
+        SET status = 'drafting', error = NULL, run_after = NULL, updated_at = now()
+        WHERE id = (
             SELECT id FROM generation_jobs
             WHERE status = 'queued'
+                AND (run_after IS NULL OR run_after <= now())
             ORDER BY created_at
             FOR UPDATE SKIP LOCKED
             LIMIT 1
-         )
-         RETURNING id, user_id, input, draft`,
+        )
+        RETURNING id, user_id, input, draft, auto_retries`,
     );
 
     return result.rows[0] ?? null;
@@ -124,6 +130,24 @@ export async function runNextJob(): Promise<boolean> {
     try {
         await runJob(job);
     } catch (err) {
+        const wait = AUTO_RETRY_MINUTES[job.auto_retries];
+
+        if (err instanceof MusicBrainzError && wait !== undefined) {
+            console.warn(`Job ${job.id}: MusicBrainz is busy, trying again in ${wait} min.`);
+
+            await pool.query(
+                `UPDATE generation_jobs
+                SET status = 'queued', auto_retries = auto_retries + 1,
+                    run_after = now() + make_interval(mins => $2),
+                    error = 'MusicBrainz is busy, so Rae is waiting a moment before trying again.',
+                    updated_at = now()
+                WHERE id = $1`,
+                [job.id, wait]
+            );
+            
+            return true;
+        }
+
         console.error(`Job ${job.id} failed: `, err);
         await update(job.id, { status: "failed", error: messageFor(err) });
     }
