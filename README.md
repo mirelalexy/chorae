@@ -218,7 +218,7 @@ chorae/
 ### Requirements
 
 - [Node.js](https://nodejs.org) 22 or newer
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/), which runs the database
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/)
 - [Expo Go](https://expo.dev/go) on your phone, or an emulator
 
 ### 1. Add your settings
