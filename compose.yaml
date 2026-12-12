@@ -10,6 +10,27 @@ services:
       - "127.0.0.1:5433:5432"
     volumes:
       - chorae-db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "chorae"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./api
+    init: true
+    ports:
+      - "3000:3000"
+    env_file: ./api/.env
+    environment:
+      DATABASE_URL: postgres://postgres:chorae_dev@db:5432/chorae
+    develop:
+      watch:
+        - action: rebuild
+          path: ./api
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   chorae-db:
