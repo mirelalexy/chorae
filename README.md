@@ -281,8 +281,7 @@ On Windows, if your phone can't reach the API while it runs in Docker, allow **D
 
 **Version 1 is in progress.**
 
-The current scope includes accounts, taste profiles, creating and remakin
-g mixtapes, version history, export, and sharing.
+The current scope includes accounts, taste profiles, creating and remaking mixtapes, version history, export, and sharing.
 
 ### What's next after that?
 
