@@ -193,7 +193,9 @@ The point isn't to put you in a box or build a profile that claims to explain wh
 
 ```text
 chorae/
+├── compose.yaml            Runs PostgreSQL and the API in Docker
 ├── api/                    Node + Express + PostgreSQL
+│   ├── Dockerfile          Builds the API image
 │   ├── migrations/         SQL files, run in order by the migration script
 │   └── src/
 │       ├── config.ts       Environment settings and startup validation
@@ -219,27 +221,37 @@ chorae/
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/), which runs the database
 - [Expo Go](https://expo.dev/go) on your phone, or an emulator
 
-### 1. Start the database
-
-From the project root:
-
-```bash
-docker compose up -d
-```
-
-This starts PostgreSQL 18 on `localhost:5433`. Your data is kept in a Docker volume, so it survives restarts.
-
-### 2. Start the API
+### 1. Add your settings
 
 ```bash
 cd api
 cp .env.example .env
+```
+
+In `.env`, set `MUSICBRAINZ_CONTACT` to your email (MusicBrainz asks apps to identify themselves) and `ANTHROPIC_API_KEY` to your Claude API key so Rae can make mixtapes. `CLOUDINARY_URL` is only needed for image uploads. The default `DATABASE_URL` already points at the Docker database.
+
+### 2. Start the database and the API
+
+From the project root, choose one:
+
+**Everything in Docker**
+
+```bash
+docker compose up -d --build
+docker compose run --rm api node --import tsx src/db/migrate.ts
+```
+
+This starts PostgreSQL 18 and the API on port 3000. After changing code, run `docker compose up -d --build` again, or use `docker compose watch` to rebuild automatically on save.
+
+**Database in Docker, API on your machine** (faster reloads while developing)
+
+```bash
+docker compose up -d db
+cd api
 npm install
 npm run migrate
 npm run dev
 ```
-
-In `.env`, set `MUSICBRAINZ_CONTACT` to your email (MusicBrainz asks apps to identify themselves) and `ANTHROPIC_API_KEY` to your Claude API key so Rae can make mixtapes. `CLOUDINARY_URL` is only needed for image uploads. The default `DATABASE_URL` already points at the Docker database.
 
 ### 3. Start the app
 
@@ -252,12 +264,15 @@ npm start
 
 Set `EXPO_PUBLIC_API_URL` in `.env` to your PC's address on your Wi-Fi network, port 3000. Then scan the QR code with Expo Go.
 
-### Managing the database
+On Windows, if your phone can't reach the API while it runs in Docker, allow **Docker Desktop Backend** through Windows Firewall on private networks. This is a common issue on a first setup.
+
+### Managing Docker
 
 | Command | What it does |
 | --- | --- |
+| `docker compose ps` | Show running containers |
+| `docker compose logs -f api` | Follow the API logs |
 | `docker compose stop` | Stop the database, keeping its data |
-| `docker compose logs db` | Show the database logs |
 | `docker compose down -v` | Delete the database and all its data, for a fresh start |
 
 ---
@@ -266,7 +281,8 @@ Set `EXPO_PUBLIC_API_URL` in `.env` to your PC's address on your Wi-Fi network, 
 
 **Version 1 is in progress.**
 
-The current scope includes accounts, taste profiles, creating and remaking mixtapes, version history, export, and sharing.
+The current scope includes accounts, taste profiles, creating and remakin
+g mixtapes, version history, export, and sharing.
 
 ### What's next after that?
 
