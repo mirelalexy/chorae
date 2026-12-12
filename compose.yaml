@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: chorae_dev
+      POSTGRES_DB: chorae
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - chorae-db:/var/lib/postgresql
+
+volumes:
+  chorae-db:
