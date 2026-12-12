@@ -272,8 +272,8 @@ On Windows, if your phone can't reach the API while it runs in Docker, allow **D
 | --- | --- |
 | `docker compose ps` | Show running containers |
 | `docker compose logs -f api` | Follow the API logs |
-| `docker compose stop` | Stop the database, keeping its data |
-| `docker compose down -v` | Delete the database and all its data, for a fresh start |
+| `docker compose stop` | Stop everything, keeping the data |
+| `docker compose down -v` | Delete the containers and the database, for a fresh start |
 
 ---
 
