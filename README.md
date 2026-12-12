@@ -211,6 +211,57 @@ chorae/
 
 ---
 
+## Running locally
+
+### Requirements
+
+- [Node.js](https://nodejs.org) 22 or newer
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/), which runs the database
+- [Expo Go](https://expo.dev/go) on your phone, or an emulator
+
+### 1. Start the database
+
+From the project root:
+
+```bash
+docker compose up -d
+```
+
+This starts PostgreSQL 18 on `localhost:5433`. Your data is kept in a Docker volume, so it survives restarts.
+
+### 2. Start the API
+
+```bash
+cd api
+cp .env.example .env
+npm install
+npm run migrate
+npm run dev
+```
+
+In `.env`, set `MUSICBRAINZ_CONTACT` to your email (MusicBrainz asks apps to identify themselves) and `ANTHROPIC_API_KEY` to your Claude API key so Rae can make mixtapes. `CLOUDINARY_URL` is only needed for image uploads. The default `DATABASE_URL` already points at the Docker database.
+
+### 3. Start the app
+
+```bash
+cd mobile
+cp .env.example .env
+npm install
+npm start
+```
+
+Set `EXPO_PUBLIC_API_URL` in `.env` to your PC's address on your Wi-Fi network, port 3000. Then scan the QR code with Expo Go.
+
+### Managing the database
+
+| Command | What it does |
+| --- | --- |
+| `docker compose stop` | Stop the database, keeping its data |
+| `docker compose logs db` | Show the database logs |
+| `docker compose down -v` | Delete the database and all its data, for a fresh start |
+
+---
+
 ## Status
 
 **Version 1 is in progress.**
