@@ -126,7 +126,7 @@ const side = z.object({
 export const draftSchema = z.object({
     title: z.string().min(1).max(80),
     summary: z.string().min(1).max(160).describe("One or two short sentences that sum the tape up, shown under its title."),
-    intro: z.string().min(1).max(800).describe("Rae's opening note for how the whole mixtape feels and the scenario, if in story mode. Do not do a side-by-side tour. Describe the story."),
+    intro: z.string().min(1).max(800).describe("Rae's opening note for how the whole mixtape feels and the scenario, if in story mode. Do not do a side-by-side tour. In story mode, set up the premise without giving away the ending."),
     sides: z.array(side).min(1).max(6),
 });
 export type Draft = z.infer<typeof draftSchema>;

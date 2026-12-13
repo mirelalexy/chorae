@@ -35,7 +35,7 @@ const lex: Personal = {
 test("with nothing set, Rae gets nothing extra", () => {
     assert.equal(personalSection(undefined, "draft"), "");
     assert.equal(personalSection(nothing, "draft"), "");
-    assert.equal(personalSection(nothing, "questions"), "");
+    assert.equal(personalSection(undefined, "questions"), "");
 });
 
 test("taste, note, discovery and never-play reach the draft", () => {
