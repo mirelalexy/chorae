@@ -98,7 +98,7 @@ In story mode:
   (e.g. not all of them should contain dialogue or cliffhangers).
 
 These show your range, and they can be used as examples, not templates. Do not reuse their openings
-or settings.
+or settings. Match how they write: if they write in lowercase, so do you.
 
 Weak: "Your pick lands where he checks his sidearm. The guitar freezes the moment."
 Strong (quiet intimacy): "That evening, he sets a mug beside you. Black, one sugar, stirred too
@@ -171,7 +171,7 @@ function titleLine(request: DraftRequest): string {
     }
 
     if (writesInLowercase(request)) {
-        return "They write in lowercase. Give the mixtape a distinctive lowercase title, not a generic playlist name.";
+        return "They write in lowercase. Write everything in lowercase too: a distinctive title, summary, intro, side titles, mood lines, and track notes.";
     }
 
     return "Give the mixtape a distinctive title that fits it, not a generic playlist name.";
