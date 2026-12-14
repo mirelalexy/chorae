@@ -1,5 +1,6 @@
 -- Build the trimmed index in mb_new from the staging tables in mb_raw,
 -- then swaps it in as mb.
+--
 -- Variables (set by import.sh):
 --   keep_all  true keeps every recording, and false keeps only official
 --   force     true skips the "did the import shrink?" check
@@ -24,7 +25,46 @@ CREATE SCHEMA mb_new;
 CREATE FUNCTION mb_new.norm(text) 
 RETURNS text
 LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
-AS $$ SELECT lower(public.unaccent('public.unaccent'::regdictionary, $1)) $$;
+AS $$ 
+    SELECT lower(public.unaccent('public.unaccent'::regdictionary, $1)) 
+$$;
+
+-- Normalize artist names for exact lookups, matching normalize() in the app.
+-- For example, "Bad Omens and Poppy" matches "Bad Omens & Poppy".
+-- Do not call norm because mb_new is renamed to mb at the end.
+CREATE FUNCTION mb_new.name_key(text) 
+RETURNS text
+LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
+AS $$ 
+    SELECT trim(regexp_replace(
+        regexp_replace(
+            regexp_replace(
+                lower(public.unaccent('public.unaccent'::regdictionary, $1)),
+                '[&+]', ' and ', 'g'
+            ),
+            '[‘’´`'']', '', 'g'
+        ),
+        '[^[:alnum:]]+', ' ', 'g'
+    )) 
+$$;
+
+-- The same for every name in a credit.
+CREATE FUNCTION mb_new.name_keys(text[]) 
+RETURNS text[]
+LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
+AS $$ 
+    SELECT array_agg(trim(regexp_replace(
+        regexp_replace(
+            regexp_replace(
+                lower(public.unaccent('public.unaccent'::regdictionary, n)),
+                '[&+]', ' and ', 'g'
+            ),
+            '[‘’´`'']', '', 'g'
+        ),
+        '[^[:alnum:]]+', ' ', 'g'
+    )))
+    FROM unnest($1) n 
+$$;
 
 \echo 'Ranking releases...'
 
@@ -159,8 +199,14 @@ CREATE INDEX artist_credit_name_trgm
     ON mb_new.artist_credit USING gin (mb_new.norm(name) gin_trgm_ops);
 
 -- Exact name lookups so the search becomes faster.
-CREATE INDEX artist_credit_name_exact
-    ON mb_new.artist_credit (mb_new.norm(name));
+-- By the whole credit or any artist in it.
+-- e.g. "Bad Omens" also finds "Bad Omens & Poppy".
+CREATE INDEX artist_credit_key 
+    ON mb_new.artist_credit (mb_new.name_key(name));
+CREATE INDEX artist_credit_keys 
+    ON mb_new.artist_credit USING gin (
+        mb_new.name_keys(credited_names || artist_names)
+    );
 
 ALTER TABLE mb_new.recording_redirect ADD PRIMARY KEY (old_gid);
 

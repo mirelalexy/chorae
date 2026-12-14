@@ -5,6 +5,12 @@ const schema = z.object({
     PORT: z.coerce.number().default(3000),
     DATABASE_URL: z.string().min(1),
     MUSICBRAINZ_CONTACT: z.string().min(1),
+    // The local MusicBrainz index (the mbdb service). 
+    // Without it, every song goes to the public API (slower).
+    MUSICBRAINZ_DATABASE_URL: z.preprocess(
+        (value) => (value === "" ? undefined : value),
+        z.string().optional(),
+    ),
     ANTHROPIC_API_KEY: z.string().optional(),
     DAILY_MIXTAPE_LIMIT: z.coerce.number().int().min(1).default(5),
     CLOUDINARY_URL: z.preprocess(

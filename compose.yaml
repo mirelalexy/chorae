@@ -24,6 +24,9 @@ services:
     env_file: ./api/.env
     environment:
       DATABASE_URL: postgres://postgres:chorae_dev@db:5432/chorae
+      # Inside Docker, mbdb is reached by its service name.
+      # If stopped, matching carries on through the public MusicBrainz API.
+      MUSICBRAINZ_DATABASE_URL: postgres://postgres:musicbrainz_dev@mbdb:5432/musicbrainz
     develop:
       watch:
         - action: rebuild
