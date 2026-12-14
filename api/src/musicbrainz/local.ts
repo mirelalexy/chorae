@@ -14,6 +14,8 @@ const pool = config.MUSICBRAINZ_DATABASE_URL
         max: 4,
         connectionTimeoutMillis: 2000,
         statement_timeout: 5000,  // a search should be fast, so give up if stuck
+        allowExitOnIdle: true, // let scripts exit when done instead of holding
+                               // the connection for 10s
     })
     : null;
 
@@ -67,7 +69,7 @@ export async function searchLocal(request: TrackRequest): Promise<Recording[] | 
         console.warn(
             `MusicBrainz index unavailable, using the public API for a minute: ${(err as Error).message}`,
         );
-        
+
         downUntil = Date.now() + RETRY_AFTER_MS;
         return null;
     }
