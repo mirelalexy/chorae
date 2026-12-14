@@ -191,18 +191,16 @@ SELECT
 ALTER TABLE mb_new.recording ADD PRIMARY KEY (id);
 CREATE UNIQUE INDEX ON mb_new.recording (gid);
 CREATE INDEX ON mb_new.recording (artist_credit);
-CREATE INDEX recording_title_trgm 
-    ON mb_new.recording USING gin (mb_new.norm(title) gin_trgm_ops);
 
 ALTER TABLE mb_new.artist_credit ADD PRIMARY KEY (id);
-CREATE INDEX artist_credit_name_trgm 
-    ON mb_new.artist_credit USING gin (mb_new.norm(name) gin_trgm_ops);
 
 -- Exact name lookups so the search becomes faster.
 -- By the whole credit or any artist in it.
 -- e.g. "Bad Omens" also finds "Bad Omens & Poppy".
-CREATE INDEX artist_credit_key 
-    ON mb_new.artist_credit (mb_new.name_key(name));
+-- text_pattern_ops lets song search find credits by how they start
+-- ("olivia rod").
+CREATE INDEX artist_credit_key_prefix 
+    ON mb_new.artist_credit (mb_new.name_key(name) text_pattern_ops);
 CREATE INDEX artist_credit_keys 
     ON mb_new.artist_credit USING gin (
         mb_new.name_keys(credited_names || artist_names)

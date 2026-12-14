@@ -29,4 +29,4 @@ test("song query supports multiple requested versions", () => {
         songQuery("drivers license live remix"),
         '(recording:drivers OR artist:drivers) AND (recording:license OR artist:license) AND (recording:"live" OR comment:"live") AND (recording:"remix" OR comment:"remix") AND status:official'
     );
-})
+});

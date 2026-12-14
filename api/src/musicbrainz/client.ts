@@ -1,4 +1,8 @@
 import { config } from "../config";
+import { MusicBrainzError } from "./errors";
+
+// Code that already imports the error from here keeps working.
+export { MusicBrainzError };
 
 // Make requests to MusicBrainz using Chorae's info.
 const BASE_URL = "https://musicbrainz.org/ws/2";
@@ -9,9 +13,6 @@ const MIN_GAP_MS = 1100;
 
 // Assure waiting and trying again after 503 response.
 const MAX_ATTEMPTS = 5;
-
-// Create error type to separate MusicBrainz errors from server errors.
-export class MusicBrainzError extends Error {};
 
 // Create helper to wait for a request's turn or pause before retrying.
 function sleep(ms: number) {
@@ -29,7 +30,11 @@ async function waitForTurn() {
     if (slot > now) await sleep(slot - now);
 }
 
-export async function mbGet(path: string, params: Record<string, string>): Promise<unknown> {
+export async function mbGet(
+    path: string, 
+    params: Record<string, string>,
+    attempts = MAX_ATTEMPTS,
+): Promise<unknown> {
     const url = new URL(`${BASE_URL}/${path}`);
 
     for (const [key, value] of Object.entries(params)) {
@@ -37,7 +42,7 @@ export async function mbGet(path: string, params: Record<string, string>): Promi
     }
     url.searchParams.set("fmt", "json");
 
-    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    for (let attempt = 1; attempt <= attempts; attempt++) {
         await waitForTurn();
 
         let res: Response;
@@ -52,14 +57,14 @@ export async function mbGet(path: string, params: Record<string, string>): Promi
             });
         } catch (err) {
             // Network problem or timeout: try again, unless this was the last attempt.
-            if (attempt === MAX_ATTEMPTS) throw new MusicBrainzError(`Couldn't reach Musicbrainz: ${err}`);
+            if (attempt === attempts) throw new MusicBrainzError(`Couldn't reach Musicbrainz: ${err}`);
             continue;
         }
 
         if (res.ok) return res.json();
 
         // After sending too many requests, back off a little longer each time.
-        if (res.status === 503 && attempt < MAX_ATTEMPTS) {
+        if (res.status === 503 && attempt < attempts) {
             await sleep(2000 * 2 ** (attempt - 1));
             continue;
         }

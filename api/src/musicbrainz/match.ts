@@ -4,13 +4,13 @@ import { creditText, pickBest, type TrackRequest } from "./score";
 import { recordingSearchSchema, type MatchedTrack, type Recording } from "./types";
 import { selectRelease } from "./release";
 import { escapeQuery } from "./query";
-import { searchLocal } from "./local";
+import { matchCandidates } from "./local";
 
 // Find the MusicBrainz recording for a title and artist, or return null.
 // Try the local index first (answers much faster), then fall back to the public API
 // if no suitable match is found (e.g. the recording is newer than the latest import).
 export async function matchTrack(request: TrackRequest): Promise<MatchedTrack | null> {
-    const local = await searchLocal(request);
+    const local = await matchCandidates(request);
     
     if (local) {
         const best = pickBest(request, local);

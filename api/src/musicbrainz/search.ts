@@ -1,6 +1,8 @@
 import { mbGet } from "./client";
+import { searchSongsLocal } from "./local";
 import { escapeQuery, OFFICIAL, requestedVersions, songQuery } from "./query";
 import { type AlbumResult, newestAlbumsFirst, SongResult, toAlbumResults, toSongResults } from "./results";
+import { searchSongsWith } from "./song-search";
 import { artistSearchSchema, recordingSearchSchema, releaseGroupListSchema } from "./types";
 
 export type ArtistResult = {
@@ -55,15 +57,31 @@ export async function albumsByArtist(artistMbid: string): Promise<AlbumResult[]>
     return newestAlbumsFirst(toAlbumResults(data["release-groups"]));
 }
 
+// Search songs by title, artist, or both (e.g. "vampire olivia").
+// Try the local index first, then fall back to the public API when needed.
 export async function searchSongs(query: string, limit = 10): Promise<SongResult[]> {
+    return searchSongsWith(query, limit, {
+        local: searchSongsLocal,
+        public: searchSongsPublic,
+    });
+}
+
+// Retry when the MusicBrainz API fails.
+const SEARCH_ATTEMPTS = 2;
+
+async function searchSongsPublic(query: string, limit: number): Promise<SongResult[]> {
     const hasVersion = requestedVersions(query).length > 0;
 
     const data = recordingSearchSchema.parse(
-        await mbGet("recording", {
-            query: songQuery(query),
-            // Fetch extra for version searches since filtering and deduplication may remove recordings.
-            limit: hasVersion ? "100" : "40",
-        }),
+        await mbGet(
+            "recording", 
+            {
+                query: songQuery(query),
+                // Fetch extra for version searches since filtering and deduplication may remove recordings.
+                limit: hasVersion ? "100" : "40",
+            },
+            SEARCH_ATTEMPTS,
+        ),
     );
 
     return toSongResults(data.recordings, query).slice(0, limit);
