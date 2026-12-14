@@ -158,6 +158,10 @@ ALTER TABLE mb_new.artist_credit ADD PRIMARY KEY (id);
 CREATE INDEX artist_credit_name_trgm 
     ON mb_new.artist_credit USING gin (mb_new.norm(name) gin_trgm_ops);
 
+-- Exact name lookups so the search becomes faster.
+CREATE INDEX artist_credit_name_exact
+    ON mb_new.artist_credit (mb_new.norm(name));
+
 ALTER TABLE mb_new.recording_redirect ADD PRIMARY KEY (old_gid);
 
 ANALYZE mb_new.recording;
