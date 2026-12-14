@@ -32,5 +32,54 @@ services:
       db:
         condition: service_healthy
 
+  # The MusicBrainz index: its own Postgres server and volume, separate from Chorae.
+  # To delete this, run: docker composer rm -sf mbdb, then docker volume rm with the musicbrainz-db volume.
+  mbdb:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: musicbrainz_dev
+      POSTGRES_DB: musicbrainz
+    # If running on a laptop, modest memory is needed.
+    # Cap transaction log (max_wal_size) so it does not hold on to disk space.
+    command: >
+      postgres
+      -c shared_buffers=512MB
+      -c max_wal_size=1GB
+      -c max_parallel_maintenance_workers=2
+    # 64 MB (default) is too small for large index builds.
+    shm_size: 1gb
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - musicbrainz-db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "musicbrainz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Fills mbdb from the latest MusicBrainz dump. Only runs when asked:
+  # docker compose --profile mbimport run --rm mb-import
+  mb-import:
+    profiles: ["mbimport"]
+    build: ./mbimport
+    environment:
+      DATABASE_URL: postgres://postgres:musicbrainz_dev@mbdb:5432/musicbrainz
+      KEEP_ALL: ${KEEP_ALL:-0}
+      KEEP_DUMP: ${KEEP_DUMP:-0}
+      FORCE: ${FORCE:-0}
+      MWM: ${MWM:-512MB}
+      WM: ${WM:-128MB}
+      MB_DUMP_URL: ${MB_DUMP_URL:-}
+    # The downloaded dump, gets deleted after import unless KEEP_DUMP=1.
+    volumes:
+      - ./mbimport/data:/data
+    depends_on:
+      mbdb:
+        condition: service_healthy
+
 volumes:
   chorae-db:
+  musicbrainz-db:
