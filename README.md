@@ -1,4 +1,6 @@
-# Chorae
+<p align="center">
+  <img src="docs/banner.png" alt="chorae: Not just a playlist. A mixtape." width="100%">
+</p>
 
 You know the feeling. You've made five playlists for cold winter nights, and somehow none of them quite get it right. You've had the same song on repeat for three days, but you still don't know where it belongs. Maybe you have a feeling you can't quite put into words, or a song that captures it perfectly but nothing else that sounds the same. Maybe you just want to discover something new, something that feels like a part of you that you haven't quite met yet.
 
