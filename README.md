@@ -10,6 +10,51 @@ At the center of it all is Rae, your personal mixtape maker. Tell her what you'r
 
 Not just a playlist. A mixtape.
 
+<table>
+  <tr>
+    <td><img src="docs/screenshots/create.png" width="180" alt="Writing a prompt to Rae"></td>
+    <td><img src="docs/screenshots/questions-1.png" width="180" alt="Rae's questions before she builds the tape"></td>
+    <td><img src="docs/screenshots/tape.png" width="180" alt="A finished tape"></td>
+    <td><img src="docs/screenshots/tape-track-notes.png" width="180" alt="Rae's notes on single tracks"></td>
+  </tr>
+</table>
+
+<details>
+
+<summary><b>See the full flow</b></summary>
+
+#### Making a tape
+<table>
+  <tr>
+    <td><img src="docs/screenshots/song-search.png" width="180" alt="Searching for inspiration songs"></td>
+    <td><img src="docs/screenshots/questions-2.png" width="180" alt="Choosing title, length, and story mode"></td>
+    <td><img src="docs/screenshots/tape-note.png" width="180" alt="Rae's note about the tape"></td>
+    <td><img src="docs/screenshots/search-in-tapes.png" width="180" alt="Finding the tapes that have a song or artist"></td>
+  </tr>
+</table>
+
+#### Takes
+<table>
+  <tr>
+    <td><img src="docs/screenshots/new-take.png" width="180" alt="Asking Rae for a new take"></td>
+    <td><img src="docs/screenshots/new-take-result.png" width="180" alt="The new take, with what you asked for"></td>
+    <td><img src="docs/screenshots/new-take-notes.png" width="180" alt="New tracks marked in the new take"></td>
+    <td><img src="docs/screenshots/take-history.png" width="180" alt="Every take of a tape, saved"></td>
+  </tr>
+</table>
+
+#### General
+<table>
+  <tr>
+    <td><img src="docs/screenshots/home.png" width="180" alt="Home, with recent tapes"></td>
+    <td><img src="docs/screenshots/edit-profile.png" width="180" alt="Editing your profile and genres"></td>
+    <td><img src="docs/screenshots/your-taste.png" width="180" alt="Your loved artists and albums"></td>
+    <td><img src="docs/screenshots/settings.png" width="180" alt="Settings"></td>
+  </tr>
+</table>
+
+</details>
+
 ---
 
 ## Features
