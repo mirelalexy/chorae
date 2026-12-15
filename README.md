@@ -40,27 +40,19 @@ You don't need to know the genre, the artists, or even exactly what you're looki
 
 Your prompt can be as vague, detailed, or oddly specific as you want. That's part of the fun.
 
-Before building anything, Rae asks a few questions to get a better sense of what you mean: songs that already capture the feeling, how you want the mixtape to end, how intense it should get, whether you want familiar artists or new discoveries, how long it should be, and whether it should tell a story.
+Before building anything, Rae asks a few questions to get a better sense of what you mean: how you want the mixtape to end, how intense it should get, or whether you'd welcome an unexpected direction. You can also pick songs as inspiration, and decide whether it should tell a story. You can also decide its length, up to 3 hours.
 
 > **Rae:** *What should it sound like? Any songs that already feel like this?*
 >
 > **You:** *"Psycho" by Muse, "Impose" by Bad Omens, "I Can Fix You" by Jutes.*
 
-From there, Rae puts together a mixtape using real, playable tracks. If something doesn't feel right, you can tell her what you'd like to change and try again. Each attempt becomes a new version, so you can always go back to an earlier one.
-
-### Remake a playlist you already have
-
-Sometimes you know what you want a playlist to be, but the songs never quite come together.
-
-Import an existing playlist as a file or a pasted list, and Rae will help you reshape it. She matches the tracks, keeps what works, rearranges the rest into sides, and builds a more cohesive arc. She'll also explain what she changed and why.
-
-Your original playlist stays untouched. You're free to experiment without losing what you started with.
+From there, Rae puts together a mixtape using real, verified tracks.
 
 ### Sides, notes, and stories
 
 A mixtape isn't just a collection of songs in a particular order. It's about how they work together.
 
-Chorae divides each mixtape into sides, each with its own mood and place in the overall arc. A Resident Evil-inspired mixtape might move through *the station after hours*, *something in the vents*, and *requiem*, while a late-night city walk might move from *out past midnight* to *nothing but silence*, before *still alone*. A breakup mixtape could start with *when it was good*, work its way through *all the things you left behind* and *wherever the wind takes me next*. Every track gets a short note explaining why it's there and what it adds to the mixtape.
+Chorae divides each mixtape into sides, each with its own mood and place in the overall arc. A Resident Evil-inspired mixtape might move through *the station after hours*, *something in the vents*, and *requiem*, while a late-night city walk might move from *out past midnight* to *nothing but silence*, before *still alone*. A breakup mixtape could start with *when it was good*, work its way through *all the things you left behind* and *wherever the wind takes me next*. Every track gets a short note about what it adds to the mixtape.
 
 You can also ask Rae to tell a story across the whole thing.
 
@@ -68,23 +60,36 @@ A slow winter morning might unfold into a snow day, moving from the still-dark e
 
 The songs are still the focus. The story just gives them something to hold on to.
 
+### Try different takes
+
+If something doesn't feel right, tell Rae what you'd like to change. She'll make a new take, keeping what worked. Every take is saved and you can switch between them, go back to an earlier one, or delete the ones you don't need.
+
 ### Your taste, on your terms
 
-Your most played are not always your most loved. Instead of guessing from your listening history, Chorae lets you say it: the artists, songs and albums that are actually yours. Rae uses them to find what scratches the same itch, and to keep *fresh finds* genuinely fresh. Your taste profile is visible only to you, and you can delete it whenever you want to start over.
+Your most played are not always your most loved. Instead of guessing from your listening history, Chorae lets you say it: the artists and albums that are actually yours. Rae uses them to find what scratches the same itch, and to keep *fresh finds* genuinely fresh. 
+
+You can also leave Rae a note about your taste, choose how familiar you want your tapes to be, and tell her which artsts never get the aux. Your taste profile is visible only to you, and you can start over whenever you want.
 
 ### Real songs, honest recommendations
 
-Every track is checked against [MusicBrainz](https://musicbrainz.org) before it's saved. Nothing goes on a mixtape unless it's a real, playable song. If one of the songs you asked for can't be found, Rae tells you instead of slipping in a lookalike.
+Every track is checked against [MusicBrainz](https://musicbrainz.org) before it's saved. Nothing goes on a mixtape unless it's a real, released song. If a song Rae picked can't be found, one of her backups for that side takes its place. If one of your inspiration songs you asked for can't be found, Rae tells you instead of slipping in a lookalike.
 
-### Listen wherever you like
+### Make it yours
 
-Chorae doesn't stream music. Your mixtapes live in Chorae, and you can take them to whichever music app you prefer.
+Rename a tape or give it a cover of your own. Your profile shows your favorite artist, album, and song. You can also add a bio, 3 genres you love, and see your recent mixtapes along with stats like the number of mixtapes you've created with Rae's help, how many songs got mixed, and how many stories were told.
 
-- **Open in...**: Open individual tracks in your music app.
-- **Export**: Export a mixtape as a file and import it into Spotify, Apple Music, YouTube Music, Tidal, Deezer, and other services using a transfer tool.
+---
+
+## Coming soon
+
+Designed but not built yet.
+
+- **Remake a playlist you already have.** Bring in a playlist as a file or a pasted list, tell Rae what it was supposed to feel like, and she'll reshape it into a mixtape with sides, flow, and notes. Your original stays untouched.
+- **Export**: Save a mixtape as a file and import it into Spotify, Apple Music, YouTube Music, Tidal, Deezer, and other services using a transfer tool such as [TuneMyMusic](https://www.tunemymusic.com) or [Soundiiz](https://soundiiz.com).
+- **Open in...**: Open any track in your preferred music app.
 - **Share**: Send someone a link to your mixtape that they can open without an account.
 
-Direct saving to YouTube Music is planned. For more on how streaming integrations work, see [Why Chorae doesn't connect to Spotify](#why-chorae-doesnt-connect-to-spotify).
+Chorae doesn't stream music and can't create playlists directly in your streaming app account. For more on how streaming integrations work, see [Why Chorae doesn't connect to Spotify](#why-chorae-doesnt-connect-to-spotify).
 
 ---
 
@@ -94,31 +99,17 @@ Chorae originally started as a Spotify companion. The idea was simple: sign in, 
 
 That version cannot exist, since Spotify's developer terms don't allow apps to analyze Spotify content or use it with AI models, and access to its API for new apps is now limited to services that already have a large user base.
 
-Chorae was redesigned to stand on its own:
+Sadly, YouTube Music doesn't have an official API and defaults to YouTube's data API, but that won't work for an app like Chorae, so Chorae cannot directly build into YouTube Music either.
+
+The only option that can allow that is Apple Music. More research needs to be done on what Tidal and Deezer offer.
+
+Even so, Chorae was redesigned to stand on its own:
 
 - **Your taste comes from you.** Rae works with the music you choose to share, not from your listening history.
 - **Songs are identified through [MusicBrainz](https://musicbrainz.org).** Track matching relies on an open music encyclopedia rather than a streaming service's catalog.
 - **Your mixtapes belong to you.** They live in Chorae and aren't tied to a single streaming platform.
 
 This approach also makes Chorae more flexible. You can switch music services without having to start your mixtapes from scratch.
-
-### Getting a mixtape into your music app
-
-**Spotify, Apple Music, Tidal, Deezer, and other services**
-
-Export your mixtape as a file, then use a playlist transfer tool such as [TuneMyMusic](https://www.tunemymusic.com) or [Soundiiz](https://soundiiz.com) to import it into your library.
-
-**Just looking for a song?**
-
-Use the **Open in...** link on any track to find it in your preferred music app.
-
-**YouTube Music**
-
-Direct saving from Chorae is planned.
-
-**Want Rae to remake an existing playlist?**
-
-Export the playlist from your music service using a transfer tool, then bring it into Chorae as a file or a plain list of tracks.
 
 ---
 
@@ -128,57 +119,47 @@ Rae makes mixtapes the way some people make playlists for their friends: by payi
 
 She wants to know what you're looking for, but she also knows that you might not have the words for it yet. Maybe you have three songs that almost capture the same feeling. Maybe you know exactly how you want a mixtape to end but have no idea how to get there. Maybe you just want to hear something you've never heard before.
 
-That's where Rae comes in.
-
-She's the creative voice behind Chorae, helping you turn a vague idea into a mixtape that feels considered, personal, and worth coming back to. She asks questions when she needs to, makes suggestions when she has something useful to offer, and leaves room for you to change your mind.
-
-### Music comes first
-
-Rae cares about more than finding songs that fit a description. She thinks about how they sound together, what happens when one ends and another begins, and how the feeling of a mixtape changes as you listen.
-
-A song can fit the mood perfectly and still be in the wrong place. Sometimes the track you almost left out turns out to be the one that holds everything together.
-
-That's the kind of thing she's trying to get right.
+She thinks about more than finding songs that fit a description: how they sound together, what happens when one ends and another begins, and how the feeling of a mixtape changes as you listen. A song can fit the mood perfectly and still be in the wrong place.
 
 And instead of calling something *atmospheric indie with post-rock influences*, Rae tries to explain what makes it work: a bassline that sounds like footsteps on tile, a chorus that opens like a car window, or drums that arrive just when you need them.
 
-### You decide where to head next
+Note her writing style too. She matches yours: if your prompt is all lowercase, so is her draft: all her notes, title, summary, and intro.
 
-You don't have to get your prompt perfect on the first try. Rae can help you figure out what's missing, but the final call is always yours.
-
-If a recommendation doesn't fit, tell her why. If you want less of something, more of something else, or an entirely different direction, you can build on the previous version without losing it. And if your original playlist already works, there's no reason to change it just for the sake of changing it.
-
-### She has a voice of her own
-
-Rae is thoughtful without being overly serious, curious without asking questions just to fill the silence, and occasionally a little sarcastic. She will sometimes check on you or give you mixtape ideas you might like exploring.
-
-Sometimes a short explanation is enough. Sometimes the best thing she can do is admit that she missed the mark and try again. She's not here to tell you what your music means or what you should be feeling. She's here to help you explore it.
-
-### The more you share, the more personal it gets
-
-Rae only works with what you tell her and what you create in Chorae. She doesn't have access to your listening history, and she doesn't pretend to know things you haven't shared.
-
-Over time, she can use the context available within Chorae to notice patterns: the moods you return to, the artists you keep coming back to, the mixtape you've remade three times, or realizing that your idea of a fun playlist also includes adding sad songs... you might wonder why you do that.
-
-The point isn't to put you in a box or build a profile that claims to explain who you are. It's to give Rae better context for making something you'll actually want to listen to.
+Rae is thoughtful without being overly serious (she cannot resist a good pun), curious, specific, warm, perceptive, and a little sarcastic.
 
 ### What you can expect from her
 
-- **Honest recommendations.** She won't make up a track she cannot verify.
-- **Thoughtful explanations.** Her notes explain why a song belongs, without overanalyzing every lyric or spelling out every emotion.
-- **Room to experiment.** Your feedback shapes the next version, and your earlier versions stay available.
-- **No assumptions about you.** She can ask what a song means to you, but she won't pretend to know the answer.
+- **Honest recommendations.** Every song she picks is verified before it reaches your mixtape.
+- **Thoughtful explanations.** Her notes say what a song adds, without overanalyzing every lyric or spelling out every emotion.
+- **Room to experiment.** Your feedback shapes the next take, and your earlier takes stay available.
+- **No assumptions about you.** She works only with what you tell her.
 - **A clear sense of what she is.** Rae is an AI music companion, not a person pretending to have a life, memories, or musical experiences outside Chorae.
 
 ---
 
 ## How it works
 
-1. **Describe what you're looking for.** Start with a feeling, a situation, a few reference songs, or an existing playlist you want to remake.
-2. **Rae asks a few questions.** She asks two to four questions based on what's missing from your prompt.
-3. **The mixtape takes shape.** Rae drafts the sides, track order, notes, optional story, and backup picks. Her response is structured and validated before the mixtape is saved.
-4. **Tracks are verified.** Chorae matches recordings through [MusicBrainz](https://musicbrainz.org), using available metadata such as recording IDs, duration, and ISRCs. Cover art is retrieved from the [Cover Art Archive](https://coverartarchive.org/). If a recommendation can't be matched, a verified backup can take its place. If one of your requested songs can't be found, Rae tells you.
-5. **Every attempt becomes a version.** Your first mixtape is version 1. Feedback creates version 2, version 3, and so on. Earlier versions remain available instead of being overwritten.
+1. **Describe what you're looking for.** Start with a feeling, a situation, or a few inspiration songs.
+2. **Rae asks a few questions.** Two to four, based on what's missing from your prompt and your settings.
+3. **The mixtape takes shape.** Rae drafts the title, intro, sides, track order, notes, an optional story, and backup picks for every side. Her answer comes back as structured output, validated against a schema before anything is saved.
+4. **Tracks are verified.** Chorae matches recordings through [MusicBrainz](https://musicbrainz.org), using available metadata such as recording IDs, duration, and ISRCs. Each song is matched against a local copy of the service for faster lookups: about 39 million recordings (official releases only), and matching 45 songs on a tape takes less than 10ms total now. Songs that cannot be found locally are looked up through the public API instead, though slower. Matches are scored on title, artist, and release, so the studio recording on its original album wins over live versions or compilations. Cover art is retrieved from the [Cover Art Archive](https://coverartarchive.org/).
+5. **Every attempt becomes a take.** Your first mixtape is take 1. Feedback creates take 2, take 3, and so on. Earlier takes remain available instead of being overwritten.
+
+---
+
+## Tech highlights
+
+Building Chorae has been challenging so far, especially because looking up and waiting for the public API could take hours before a mixtape was done. Here is what was done to improve the speed of matching songs:
+
+- **A local MusicBrainz index.** An import pipeline downloads the full MusicBrainz database dump (about 9 GB compressed), keeps only what Chorae needs, ranks every release (the same way the app picks cover art), and builds a trimmed index in its own Postgres database. Matching 45 songs for a tape went from around twenty minutes (hours if the public API is busy, through errors and retries) to a few seconds. Rate limits are also gone this way, so everything happens much faster.
+- **Fast, forgiving lookups.** Artist names are normalized the same way in SQL and in TypeScript, so "bees and honey" finds "bees & honey" and "Sinead OConnor" finds "Sinéad O'Connor". Song search tries every reading of a query at once (artist then title, title then artist, unfinished names) in a single query.
+
+Others:
+
+- **Structured, validated AI output.** Rae's drafts are typed with Zod. The schema's field descriptions double as instructions, and rules a schema can't express, like a maximum number of songs per artist, are checked in code.
+- **A resilient job pipeline.** Mixtapes are built by a background worker in steps (drafting, matching, saving), with automatic retries when MusicBrainz is busy, and recovery for jobs interrupted by a restart.
+- **Graceful fallbacks.** If the local index is stopped or unavailable, matching and search carry on through the public API.
+- **Separate databases.** The MusicBrainz index lives in its own Postgres container and volume, so importing or deleting it never touches Chorae's own data.
 
 ---
 
@@ -187,28 +168,47 @@ The point isn't to put you in a box or build a profile that claims to explain wh
 - **Mobile and web:** Expo, React Native, Expo Router, TypeScript.
 - **API:** Node, Express, PostgreSQL, TypeScript.
 - **AI:** Claude API, with structured output validated using Zod.
-- **Music metadata:** MusicBrainz and the Cover Art Archive.
+- **Music metadata:** a local MusicBrainz index built from the official data dumps, the MusicBrainz API, and the Cover Art Archive.
+- **Images:** Cloudinary, for profile pictures, banners, and custom mixtape covers.
 
 ## Project structure
 
 ```text
 chorae/
-├── compose.yaml            Runs PostgreSQL and the API in Docker
+├── compose.yaml            Runs DB + API for Chorae, and the MusicBrainz index in Docker
 ├── api/                    Node + Express + PostgreSQL
 │   ├── Dockerfile          Builds the API image
-│   ├── migrations/         SQL files, run in order by the migration script
+│   ├── migrations/         SQL files to build the database, run in order
 │   └── src/
-│       ├── config.ts       Environment settings and startup validation
+│       ├── config.ts       Environment settings, checked at startup
 │       ├── app.ts          Express middleware, routes, and error handling
-│       ├── server.ts       Server startup
+│       ├── server.ts       Starts the server + the job worker
+│       ├── auth/           Password hashing, login tokens, and sessions
 │       ├── db/             Connection pool and migration runner
+│       ├── images/         Signed Cloudinary uploads
 │       ├── routes/         HTTP endpoints
-│       ├── musicbrainz/    Search, track matching, and cover art
-│       ├── rae/            Rae's prompts and response schemas
+│       ├── musicbrainz/    Search, track matching, the local index, and cover art
+│       ├── rae/            Rae's prompts, response schemas, and the Claude client
 │       └── jobs/           Worker that builds mixtapes step by step
-└── mobile/                 Expo app
-    ├── app/                Screens and routes (Expo Router)
-    └── src/                Components, theme, and API client
+│       └── scripts/        Tools for matching, searching, and trying prompts
+├── mbimport/               Builds the local MusicBrainz index from the official data dumps
+│   ├── Dockerfile          Postgres tools + a fast decompressor
+│   ├── import.sh           Downloads + verifies the dump, then runs each step below
+│   ├── raw.sql             Temporary tables for the raw data
+│   ├── load-table.sh       Keeps only the columns Chorae needs while loading each table
+│   ├── build.sql           Ranks releases, builds, and indexes the final tables, swaps them in
+│   ├── report.sql          Prints row counts and sizes when the import finishes
+│   └── upgrade.sql         Brings an existing index up to date without importing again
+└── mobile/                 Expo app (iOS, Android, and web)
+    └── src/
+        ├── api/            API client
+        ├── app/            Screens and routes (Expo Router)
+        └── auth/           Login state, and keeping the login token on the device
+        └── components/     Shared components
+        └── content/        Static content like FAQs or prompt examples
+        └── hooks/          Data loading for screens, like a tape
+        └── theme/          Colors + spacing + type styles
+        └── utils/          Small helpers, like for formatting
 ```
 
 ---
@@ -228,7 +228,14 @@ cd api
 cp .env.example .env
 ```
 
-In `.env`, set `MUSICBRAINZ_CONTACT` to your email (MusicBrainz asks apps to identify themselves) and `ANTHROPIC_API_KEY` to your Claude API key so Rae can make mixtapes. `CLOUDINARY_URL` is only needed for image uploads. The default `DATABASE_URL` already points at the Docker database.
+In `.env`:
+
+- `MUSICBRAINZ_CONTACT`: your email. MusicBrainz asks apps to identify themselves.
+- `ANTHROPIC_API_KEY`: your Claude API key, so Rae can make mixtapes.
+- `CLOUDINARY_URL`: only needed for image uploads.
+- `MUSICBRAINZ_DATABASE_URL`: the local MusicBrainz index (step 4). Leave it empty to use only the public API.
+
+The default `DATABASE_URL` already points at the Docker database.
 
 ### 2. Start the database and the API
 
@@ -240,13 +247,12 @@ From the project root, choose one:
 docker compose up -d --build
 docker compose run --rm api node --import tsx src/db/migrate.ts
 ```
+This starts PostgreSQL 18, the MusicBrainz index database, and the API on port 3000. After changing code, run `docker compose up -d --build` again, or use `docker compose watch` to rebuild automatically on save.
 
-This starts PostgreSQL 18 and the API on port 3000. After changing code, run `docker compose up -d --build` again, or use `docker compose watch` to rebuild automatically on save.
-
-**Database in Docker, API on your machine** (faster reloads while developing)
+**Databases in Docker, API on your machine** (faster reloads while developing)
 
 ```bash
-docker compose up -d db
+docker compose up -d db mbdb
 cd api
 npm install
 npm run migrate
@@ -266,6 +272,35 @@ Set `EXPO_PUBLIC_API_URL` in `.env` to your PC's address on your Wi-Fi network, 
 
 On Windows, if your phone can't reach the API while it runs in Docker, allow **Docker Desktop Backend** through Windows Firewall on private networks. This is a common issue on a first setup.
 
+### 4. Build the MusicBrainz index (optional, recommended)
+
+Chorae works without it, but every song is then looked up through the public MusicBrainz API, which allows one request per second. Matching 3 hours of music can take twenty minutes to match at best and hours at worst.
+
+You'll need about 35 GB of free disk space during the import (the index itself ends up around 10 GB), and around 45 minutes, most of it downloading. Updating needs a bit more, because the current index stays in use until the new one is ready. From the project root:
+
+```bash
+docker compose --profile mbimport run --rm mb-import
+```
+
+Run the same command again to update to a newer dump. The current index stays in use until the new one is complete, and it's only replaced if the import succeeds.
+
+If you imported before the latest index changes, update it without importing again (in Git Bash on Windows):
+
+```bash
+docker compose exec -T mbdb psql -U postgres -d musicbrainz < mbimport/upgrade.sql
+```
+
+### Handy scripts
+
+From `api`:
+
+| Command | What it does |
+| --- | --- |
+| `npm test` | Run the tests |
+| `npm run match -- "Impose" "Bad Omens"` | Match one song, with timing |
+| `npm run search -- "vampire olivia"` | Search songs like the app does, with timing |
+| `npm run rae:questions` / `npm run rae:draft` | Try Rae from the command line |
+
 ### Managing Docker
 
 | Command | What it does |
@@ -273,7 +308,8 @@ On Windows, if your phone can't reach the API while it runs in Docker, allow **D
 | `docker compose ps` | Show running containers |
 | `docker compose logs -f api` | Follow the API logs |
 | `docker compose stop` | Stop everything, keeping the data |
-| `docker compose down -v` | Delete the containers and the database, for a fresh start |
+| `docker compose stop mbdb` | Stop only the MusicBrainz index, to free memory |
+| `docker compose down -v` | Delete the containers and all data, including the index, for a fresh start |
 
 ---
 
@@ -281,14 +317,16 @@ On Windows, if your phone can't reach the API while it runs in Docker, allow **D
 
 **Version 1 is in progress.**
 
-The current scope includes accounts, taste profiles, creating and remaking mixtapes, version history, export, and sharing.
+Working today: accounts, onboarding, taste profiles, settings, creating mixtapes with questions, searching, inspiration songs, story mode, takes and their history, custom covers, and the local MusicBrainz index.
+
+Next up: remaking playlists, export, sharing, and longer tapes.
 
 ### What's next after that?
 
 - **Playlist cleanup.** Bring in the five versions of "rainy days when i tend to overthink" you've been meaning to fix, explain what they were supposed to feel like, and let Rae help combine them into one cohesive mixtape.
-- **Update from your copy.** Bring changes you've made in your streaming app back into Chorae as a new version, with a clear comparison of what changed.
-- **YouTube Music integration.** Save mixtapes directly to your library.
-- **Custom cover art.** Upload your own image for a mixtape.
+- **Apple Music.** Save mixtapes directly to your library, and bring playlists in from a link.
+- **Remake from screenshots.** Bring in a playlist from any app by sharing screenshots of it.
+- **Update from your copy.** Bring changes you've made in your streaming app back into Chorae as a new take, with a clear comparison of what changed.
 - **Reviews and communities.** Explore albums, artists, and mixtapes and see what others have to say.
 
 ### Ideas for the future
@@ -302,6 +340,16 @@ A place to leave thoughts after listening, save favorite lyrics, and return to t
 **Writing with Rae**
 
 Share something you've written about a person, a memory, or an experience, and ask Rae what artists, writers, or songs it brings to mind. Not to imitate someone else's voice, but to explore your own and discover music that resonates with it.
+
+---
+
+## Credits
+
+- [MusicBrainz](https://musicbrainz.org): song, album, and artist data. The core data is released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+- [Cover Art Archive](https://coverartarchive.org): album covers. Covers belong to their respective rights holders.
+- [Claude](https://www.anthropic.com): the model behind Rae.
+- [Phosphor Icons](https://phosphoricons.com): icons, under the MIT license.
+- [Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque): typeface, under the SIL Open Font License.
 
 ---
 
