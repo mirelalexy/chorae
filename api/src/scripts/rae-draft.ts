@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { writeDraft } from "../rae/client";
 import { draftProblems, draftRequestSchema } from "../rae/schemas";
+import { markSeeds } from "../rae/seeds";
 
 // Ask Rae for a mixtape based on a request file and save it as a fixture.
 const input = process.argv[2];
@@ -15,7 +16,7 @@ const request = draftRequestSchema.parse(JSON.parse(await readFile(input, "utf8"
 
 // See how long it takes for Rae to create the mixtape.
 const started = Date.now();
-const draft = await writeDraft(request);
+const draft = markSeeds(await writeDraft(request), request.seeds);
 const seconds = Math.round((Date.now() - started) / 1000);
 
 console.log(`\n${draft.title}\n\n${draft.intro}`);
@@ -32,7 +33,7 @@ const tracks = draft.sides.reduce((sum, s) => sum + s.tracks.length, 0);
 const sides = draft.sides.length;
 console.log(`\n${tracks} tracks over ${sides} side${sides === 1 ? "" : "s"}, in ${seconds}s.`);
 
-const problems = draftProblems(draft);
+const problems = draftProblems(draft, request.seeds);
 console.log(problems.length ? `Problems:\n- ${problems.join("\n- ")}` : "No problems found.");
 
 const dir = path.resolve(import.meta.dirname, "../../fixtures/rae");

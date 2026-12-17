@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { normalize } from "../musicbrainz/normalize";
 import { personalSchema } from "./personal";
+import { leftOutSeeds } from "./seeds";
 
 // Defines the shapes Rae answers in.
 // The SDK turns these schemas into a JSON schema the model must follow,
@@ -132,8 +133,20 @@ export const draftSchema = z.object({
 export type Draft = z.infer<typeof draftSchema>;
 
 // Rules that cannot be checked with Zod.
-export function draftProblems(draft: Draft): string[] {
+export function draftProblems(
+    draft: Draft,
+    seeds: {
+        title: string;
+        artist: string;
+    }[] = [],
+): string[] {
     const problems: string[] = [];
+
+    // Every song the user asked for should be on the tape.
+    for (const seed of leftOutSeeds(draft, seeds)) {
+        problems.push(`${seed.title} by ${seed.artist} was asked for but is not on the tape.`);
+    }
+
     const all = draft.sides.flatMap((s) => [...s.tracks, ...s.backups]);
 
     // A song should not appear twice, even if included in backups.

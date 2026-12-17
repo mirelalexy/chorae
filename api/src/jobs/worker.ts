@@ -2,6 +2,7 @@ import { pool } from "../db/pool";
 import { MusicBrainzError } from "../musicbrainz/client";
 import { RaeError, writeDraft } from "../rae/client";
 import { draftSchema, jobInputSchema } from "../rae/schemas";
+import { leftOutSeeds, markSeeds } from "../rae/seeds";
 import { finalTitle } from "../rae/title";
 import { assemble } from "./assemble";
 import { findSong } from "./find-song";
@@ -76,6 +77,14 @@ async function runJob(job: Job) {
         console.log(`Job ${job.id}: asking Rae for a draft.`);
         draft = await writeDraft(request);
         await update(job.id, { draft: JSON.stringify(draft) });
+    }
+
+    // Mark the songs the user asked for, since Rae can forget to.
+    draft = markSeeds(draft, request.seeds);
+    const leftOut = leftOutSeeds(draft, request.seeds);
+    
+    if (leftOut.length > 0) {
+        console.warn(`Job ${job.id}: Rae left out ${leftOut.length} song(s) they asked for.`);
     }
 
     const total = draft.sides.reduce((sum, s) => sum + s.tracks.length, 0);
